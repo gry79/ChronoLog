@@ -367,7 +367,9 @@ class PasskeyServiceTests(ChronoTest):
         _sid, error, user = self._login(self._handle())
         self.assertEqual(error, ACCOUNT_LOCKED)
         self.assertIsNone(_sid)
-        self.assertIsNone(user)
+        self.assertIsNotNone(user)
+        assert user is not None
+        self.assertEqual(user.username, "ada")
         after = int(self.db.fetchone("SELECT COUNT(*) FROM sessions")[0])
         self.assertEqual(before, after)
 

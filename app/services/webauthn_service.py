@@ -1,11 +1,11 @@
-"""WebAuthn registration and login. Routes and UI come later."""
+"""WebAuthn registration, login, and passkey management."""
 
 from __future__ import annotations
 
 import base64
 import secrets
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Callable, Optional, Union
 
 from webauthn import (
@@ -73,6 +73,7 @@ TOO_MANY_PASSKEYS = "Es sind bereits 10 Passkeys hinterlegt."
 TOO_MANY_CHALLENGES = "Zu viele offene Passkey-Vorgänge. Bitte kurz warten."
 PASSKEY_NAME_TOO_LONG = "Name darf höchstens 64 Zeichen lang sein."
 PASSKEY_SAVE_FAILED = "Passkey konnte nicht gespeichert werden."
+PASSKEY_NOT_FOUND = "Passkey nicht gefunden."
 NO_PASSKEY = "Kein Passkey vorhanden."
 NOT_SIGNED_IN = "Nicht angemeldet"
 
@@ -242,10 +243,10 @@ class WebAuthnService:
         verified = self._verify_assertion(parsed, stored, challenge, owner)
         if verified is None:
             log.warning("Failed passkey login for username=%s", owner.username)
-            return None, PASSKEY_LOGIN_FAILED, None
+            return None, PASSKEY_LOGIN_FAILED, owner
         if owner.is_locked:
             log.warning("Locked user passkey login attempt: %s", owner.username)
-            return None, ACCOUNT_LOCKED, None
+            return None, ACCOUNT_LOCKED, owner
 
         try:
             with self.db.transaction():
@@ -253,7 +254,7 @@ class WebAuthnService:
                 session_id = self.auth._open_session(owner)
         except _UseRejected:
             log.warning("Failed passkey login for username=%s", owner.username)
-            return None, PASSKEY_LOGIN_FAILED, None
+            return None, PASSKEY_LOGIN_FAILED, owner
         log.info("User logged in with passkey: %s", owner.username)
         return session_id, None, owner
 
@@ -329,6 +330,47 @@ class WebAuthnService:
             return STEP_UP_PASSWORD_WRONG
         self.sessions.set_step_up_until(session_id, now_local() + STEP_UP_TTL)
         return None
+
+    def rename(self, user: User, credential_id: str, name: str) -> Optional[str]:
+        cleaned, name_error = _normalize_name(name)
+        if name_error:
+            return name_error
+        stored = self.credentials.get_by_credential_id(credential_id)
+        if stored is None or stored.user_id != user.id:
+            return PASSKEY_NOT_FOUND
+        self.credentials.rename(credential_id, user.id, cleaned)
+        log.info("Passkey renamed for user id=%s", user.id)
+        return None
+
+    def delete(self, user: User, session_id: str, credential_id: str) -> Optional[str]:
+        if not self.step_up_active(user, session_id):
+            return STEP_UP_REQUIRED
+        stored = self.credentials.get_by_credential_id(credential_id)
+        if stored is None or stored.user_id != user.id:
+            return PASSKEY_NOT_FOUND
+        self.credentials.delete(credential_id, user.id)
+        log.info("Passkey deleted for user id=%s", user.id)
+        return None
+
+    def delete_all_for_user(self, user_id: int) -> int:
+        count = self.credentials.count_for_user(user_id)
+        if count:
+            self.credentials.delete_for_user(user_id)
+        return count
+
+    def summaries(self, user_id: int, *, include_id: bool) -> list[dict]:
+        rows = []
+        for cred in self.credentials.list_for_user(user_id):
+            row = {
+                "name": cred.name,
+                "kind": "synchronisiert" if cred.backup_eligible else "nur dieses Gerät",
+                "created": _format_ts(cred.created_at),
+                "last_used": _format_ts(cred.last_used_at) if cred.last_used_at else "—",
+            }
+            if include_id:
+                row["credential_id"] = cred.credential_id
+            rows.append(row)
+        return rows
 
     def step_up_active(self, user: User, session_id: str) -> bool:
         sess = self._session_for(user, session_id)
@@ -457,6 +499,17 @@ def _counter_ok(new_count: int, current: int) -> bool:
     if (new_count > 0 or current > 0) and new_count <= current:
         return False
     return True
+
+
+def _format_ts(value) -> str:
+    if isinstance(value, str):
+        try:
+            value = datetime.fromisoformat(value)
+        except ValueError:
+            return value
+    if isinstance(value, datetime):
+        return value.strftime("%d.%m.%Y %H:%M")
+    return "—"
 
 
 def _normalize_name(name: str) -> tuple[str, Optional[str]]:

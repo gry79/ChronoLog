@@ -19,15 +19,21 @@ from flask import (
     url_for,
 )
 
+from webauthn import options_to_json
+
 from app.logger import log
+from app.services.webauthn_service import PASSKEY_LOGIN_FAILED, TOO_MANY_CHALLENGES
 from app.web.rate_limit import AttemptLimiter
 from app.web.helpers import (
     SESSION_COOKIE,
+    WEBAUTHN_COOKIE,
     clear_session_cookie,
+    clear_webauthn_cookie,
     get_auth,
     load_current_user,
     require_csrf,
     set_session_cookie,
+    set_webauthn_cookie,
 )
 
 bp = Blueprint("auth", __name__)
@@ -118,6 +124,69 @@ def login():
         username=username,
         registration_allowed=auth.registration_allowed(),
     )
+
+
+def _passkey_service():
+    return current_app.config["PASSKEYS"]
+
+
+def _json_error(message: str, status: int):
+    resp = jsonify({"error": message})
+    resp.status_code = status
+    return clear_webauthn_cookie(resp)
+
+
+@bp.route("/login/passkey/options", methods=["POST"])
+def passkey_login_options():
+    user, _ = load_current_user()
+    if user:
+        return jsonify({"redirect": url_for("time.time_entry")})
+    ip = _client_ip()
+    if _limiter().is_blocked(ip, _attempt_key("login", "")):
+        log.warning("Login rate limit reached for passkey")
+        return jsonify({"error": _TOO_MANY_ATTEMPTS}), 429
+    ceremony, error = _passkey_service().begin_login(client_ip=ip)
+    if error or ceremony is None:
+        status = 429 if error == TOO_MANY_CHALLENGES else 400
+        return jsonify({"error": error or PASSKEY_LOGIN_FAILED}), status
+    resp = current_app.response_class(options_to_json(ceremony.options), mimetype="application/json")
+    return set_webauthn_cookie(resp, ceremony.challenge_id)
+
+
+@bp.route("/login/passkey/verify", methods=["POST"])
+def passkey_login_verify():
+    user, _ = load_current_user()
+    if user:
+        return jsonify({"redirect": url_for("time.time_entry")})
+    ip = _client_ip()
+    if _limiter().is_blocked(ip, _attempt_key("login", "")):
+        log.warning("Login rate limit reached for passkey")
+        return jsonify({"error": _TOO_MANY_ATTEMPTS}), 429
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict):
+        body = {}
+    credential = body.get("credential")
+    challenge_id = request.cookies.get(WEBAUTHN_COOKIE) or ""
+    if not challenge_id or not isinstance(credential, dict):
+        _limiter().record_ip_failure(ip)
+        return _json_error(PASSKEY_LOGIN_FAILED, 400)
+
+    session_id, error, known = _passkey_service().finish_login(credential, challenge_id=challenge_id)
+    if known is not None and _limiter().is_blocked(ip, _attempt_key("login", known.username)):
+        if session_id:
+            get_auth().logout(session_id)
+        log.warning("Login rate limit reached for username=%s", known.username)
+        return _json_error(_TOO_MANY_ATTEMPTS, 429)
+    if session_id and known is not None:
+        _limiter().record_success(_attempt_key("login", known.username))
+        resp = jsonify({"redirect": url_for("time.time_entry")})
+        set_session_cookie(resp, session_id)
+        return clear_webauthn_cookie(resp)
+    if known is not None:
+        _limiter().record_failure(ip, _attempt_key("login", known.username))
+    else:
+        _limiter().record_ip_failure(ip)
+    return _json_error(error or PASSKEY_LOGIN_FAILED, 400)
 
 
 @bp.route("/logout", methods=["POST"])

@@ -60,6 +60,17 @@
         </button>
       </form>
 
+      <div class="mt-4" data-passkey-root>
+        <button type="button"
+                data-passkey="login"
+                data-options-url="{{ url_for('auth.passkey_login_options') }}"
+                data-verify-url="{{ url_for('auth.passkey_login_verify') }}"
+                class="w-full border border-chrono-800 text-chrono-800 hover:bg-chrono-800 hover:text-white font-medium py-2.5 rounded-lg transition">
+          Mit Passkey anmelden
+        </button>
+        <p data-passkey-error class="hidden mt-3 rounded-lg bg-red-50 text-red-800 border border-red-200 px-4 py-3 text-sm"></p>
+      </div>
+
       {% if registration_allowed %}
       <p class="mt-6 text-center text-xs text-slate-500">
         Noch kein Konto?
@@ -68,5 +79,6 @@
       {% endif %}
     </div>
   </div>
+  <script src="{{ url_for('static', filename='js/passkeys.js') }}"></script>
 </body>
 </html>

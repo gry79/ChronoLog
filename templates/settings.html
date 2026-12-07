@@ -96,5 +96,87 @@
       Passwort ändern
     </button>
   </form>
+
+  <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-4">
+    <h2 class="font-medium text-slate-900">Passkeys</h2>
+    <p class="text-sm text-slate-500">Anmeldung ohne Passwort, zum Beispiel mit Fingerabdruck oder einem Sicherheitsschlüssel. Das Passwort bleibt als Ersatz.</p>
+
+    {% if passkeys %}
+    <ul class="divide-y divide-slate-100">
+      {% for item in passkeys %}
+      <li class="py-3 space-y-2">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <p class="text-sm font-medium text-slate-800">{{ item.name }}</p>
+            <p class="text-xs text-slate-500">{{ item.kind }} · angelegt {{ item.created }} · zuletzt {{ item.last_used }}</p>
+          </div>
+          <form method="post" action="{{ url_for('settings.passkey_delete') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="credential_id" value="{{ item.credential_id }}">
+            <button type="submit" class="text-sm text-red-700 hover:underline">Entfernen</button>
+          </form>
+        </div>
+        <form method="post" action="{{ url_for('settings.passkey_rename') }}" class="flex gap-2">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <input type="hidden" name="credential_id" value="{{ item.credential_id }}">
+          <input type="text" name="name" value="{{ item.name }}" maxlength="64" required
+                 class="flex-1 border border-slate-300 rounded-lg px-3 py-1.5 text-sm">
+          <button type="submit" class="px-3 py-1.5 rounded-lg border border-slate-300 text-sm">Umbenennen</button>
+        </form>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="text-sm text-slate-500">Noch kein Passkey hinterlegt.</p>
+    {% endif %}
+
+    {% if not step_up_active %}
+    <form method="post" action="{{ url_for('settings.passkey_step_up_password') }}" class="space-y-3 max-w-md">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <p class="text-sm text-slate-600">Zum Hinzufügen oder Entfernen bitte zuerst bestätigen.</p>
+      <div>
+        <label class="block text-sm font-medium text-slate-700 mb-1">Aktuelles Passwort</label>
+        <input type="password" name="password" required autocomplete="current-password"
+               class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+      </div>
+      <button type="submit" class="px-4 py-2 rounded-lg bg-chrono-800 hover:bg-chrono-700 text-white text-sm font-medium">
+        Mit Passwort bestätigen
+      </button>
+    </form>
+    {% if passkeys %}
+    <div data-passkey-root data-csrf="{{ csrf_token }}">
+      <button type="button"
+              data-passkey="step-up"
+              data-options-url="{{ url_for('settings.passkey_step_up_options') }}"
+              data-verify-url="{{ url_for('settings.passkey_step_up_verify') }}"
+              class="px-4 py-2 rounded-lg border border-slate-300 text-sm font-medium">
+        Mit Passkey bestätigen
+      </button>
+      <p data-passkey-error class="hidden mt-2 text-sm text-red-700"></p>
+    </div>
+    {% endif %}
+    {% else %}
+    <div data-passkey-root data-csrf="{{ csrf_token }}" class="space-y-3 max-w-md">
+      <div>
+        <label for="passkey-name" class="block text-sm font-medium text-slate-700 mb-1">Name</label>
+        <input id="passkey-name" type="text" maxlength="64" placeholder="z. B. Laptop"
+               class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+      </div>
+      <button type="button"
+              data-passkey="register"
+              data-options-url="{{ url_for('settings.passkey_register_options') }}"
+              data-verify-url="{{ url_for('settings.passkey_register_verify') }}"
+              data-name-input="passkey-name"
+              class="px-4 py-2 rounded-lg bg-chrono-800 hover:bg-chrono-700 text-white text-sm font-medium">
+        Passkey hinzufügen
+      </button>
+      <p data-passkey-error class="hidden text-sm text-red-700"></p>
+    </div>
+    {% endif %}
+  </section>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/passkeys.js') }}"></script>
 {% endblock %}
