@@ -1,4 +1,4 @@
-# Build (and publish) the ChronoLog Docker image on every push.
+# Run the test suite, then build (and publish) the ChronoLog Docker image.
 name: Docker Image
 
 on:
@@ -12,8 +12,32 @@ env:
   IMAGE_NAME: chronolog
 
 jobs:
+  test:
+    name: Run tests
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Run tests
+        run: python -m unittest discover -s tests
+
   build:
     name: Build Docker image
+    needs: test
     runs-on: ubuntu-latest
     permissions:
       contents: read
