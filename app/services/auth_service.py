@@ -105,12 +105,17 @@ class AuthService:
             log.warning("Locked user login attempt: %s", username)
             return None, "Ihr Benutzerkonto ist gesperrt. Bitte kontaktieren Sie einen Administrator.", None
 
+        session_id = self._open_session(user)
+        log.info("User logged in: %s", username)
+        return session_id, None, user
+
+    def _open_session(self, user: User) -> str:
+        """Create a server-side session. Callers log why the user signed in."""
         session_id = generate_token(32)
         csrf = generate_csrf_token()
         hard = now_local() + timedelta(minutes=self.config.session_timeout_hard_min)
         self.sessions.create(session_id, user.id, hard, csrf)
-        log.info("User logged in: %s", username)
-        return session_id, None, user
+        return session_id
 
     def logout(self, session_id: Optional[str]) -> None:
         if session_id:

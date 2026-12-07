@@ -141,6 +141,45 @@ MIGRATIONS: list[tuple[int, str, list[str]]] = [
             "DROP INDEX IF EXISTS idx_sessions_user",
         ],
     ),
+    (
+        3,
+        "Passkey credentials, ceremonies, and step-up",
+        [
+            # No secondary indexes: DuckDB can fatal on DELETE when they exist.
+            """
+            CREATE TABLE IF NOT EXISTS webauthn_credentials (
+                credential_id VARCHAR PRIMARY KEY,
+                user_id INTEGER NOT NULL,
+                public_key VARCHAR NOT NULL,
+                sign_count BIGINT NOT NULL DEFAULT 0,
+                transports VARCHAR NOT NULL DEFAULT '',
+                aaguid VARCHAR NOT NULL DEFAULT '',
+                name VARCHAR NOT NULL DEFAULT '',
+                backup_eligible BOOLEAN NOT NULL DEFAULT FALSE,
+                backup_state BOOLEAN NOT NULL DEFAULT FALSE,
+                created_at TIMESTAMP NOT NULL DEFAULT current_timestamp,
+                last_used_at TIMESTAMP
+            )
+            """,
+            """
+            CREATE TABLE IF NOT EXISTS webauthn_challenges (
+                id VARCHAR PRIMARY KEY,
+                challenge VARCHAR NOT NULL,
+                user_id INTEGER,
+                purpose VARCHAR NOT NULL,
+                client_ip VARCHAR NOT NULL DEFAULT '',
+                expires_at TIMESTAMP NOT NULL,
+                created_at TIMESTAMP NOT NULL DEFAULT current_timestamp
+            )
+            """,
+            """
+            ALTER TABLE users ADD COLUMN IF NOT EXISTS webauthn_user_handle VARCHAR
+            """,
+            """
+            ALTER TABLE sessions ADD COLUMN IF NOT EXISTS step_up_until TIMESTAMP
+            """,
+        ],
+    ),
 ]
 
 
