@@ -167,9 +167,14 @@ class AbsenceService:
             )
             abs_h = hours if hours is not None else target
             if round(worked + abs_h, 2) > round(target, 2):
-                return (
-                    f"Am {df.strftime('%d.%m.%Y')}: Zeiteinträge ({worked:.1f}h) + "
-                    f"Absenz ({abs_h:.1f}h) überschreiten die Soll-Arbeitszeit ({target:.1f}h)"
+                from app.i18n import format_date, t
+
+                return t(
+                    "Am {date}: Zeiteinträge ({worked}h) + Absenz ({absence}h) überschreiten die Soll-Arbeitszeit ({target}h)",
+                    date=format_date(df),
+                    worked=f"{worked:.1f}",
+                    absence=f"{abs_h:.1f}",
+                    target=f"{target:.1f}",
                 )
             return None
 
@@ -177,8 +182,10 @@ class AbsenceService:
         for d in daterange(df, dt):
             entries = self.time_repo.list_for_date(user_id, d)
             if any(e.time_from and e.time_to for e in entries):
-                return (
-                    f"Mehrtägige Absenz nicht möglich: Zeiteinträge am "
-                    f"{d.strftime('%d.%m.%Y')} vorhanden"
+                from app.i18n import format_date, t
+
+                return t(
+                    "Mehrtägige Absenz nicht möglich: Zeiteinträge am {date} vorhanden",
+                    date=format_date(d),
                 )
         return None

@@ -5,7 +5,6 @@ from __future__ import annotations
 from flask import (
     Blueprint,
     current_app,
-    flash,
     g,
     jsonify,
     make_response,
@@ -16,6 +15,7 @@ from flask import (
 )
 from webauthn import options_to_json
 
+from app.i18n import available_languages, t
 from app.logger import log
 from app.security import validate_username
 from app.services.time_utils import parse_decimal
@@ -30,6 +30,7 @@ from app.web.helpers import (
     WEBAUTHN_COOKIE,
     clear_session_cookie,
     clear_webauthn_cookie,
+    flash,
     login_required,
     load_current_user,
     require_csrf,
@@ -114,6 +115,19 @@ def settings():
 
     if request.method == "POST":
         action = request.form.get("action", "profile")
+        if action == "language":
+            err = require_csrf()
+            if err:
+                flash(err, "error")
+                return _render_settings(user, _profile_from_user(user))
+            choice = (request.form.get("language") or "").strip()
+            if choice and choice not in available_languages():
+                flash("Unbekannte Sprache.", "error")
+                return _render_settings(user, _profile_from_user(user))
+            users.set_language(user.id, choice or None)
+            flash("Sprache gespeichert.", "success")
+            return redirect(url_for("settings.settings"))
+
         if action == "password":
             err = require_csrf()
             if err:
@@ -221,17 +235,17 @@ def _json_user():
     """Return (user, session_id, error_response). error_response is set when logged out."""
     user, _sess = load_current_user()
     if user is None:
-        return None, "", (jsonify({"error": "Nicht angemeldet"}), 401)
+        return None, "", (jsonify({"error": t("Nicht angemeldet")}), 401)
     fresh = current_app.config["USERS"].get_by_id(user.id)
     if fresh is None:
-        return None, "", (jsonify({"error": "Nicht angemeldet"}), 401)
+        return None, "", (jsonify({"error": t("Nicht angemeldet")}), 401)
     return fresh, _session_id(), None
 
 
 def _options_response(ceremony, error: str | None):
     if error or ceremony is None:
         status = 429 if error == TOO_MANY_CHALLENGES else 400
-        return jsonify({"error": error or "Passkey konnte nicht gestartet werden."}), status
+        return jsonify({"error": t(error or "Passkey konnte nicht gestartet werden.")}), status
     resp = current_app.response_class(options_to_json(ceremony.options), mimetype="application/json")
     return set_webauthn_cookie(resp, ceremony.challenge_id)
 
@@ -303,11 +317,11 @@ def passkey_register_options():
         return denied
     err = require_csrf()
     if err:
-        return jsonify({"error": err}), 400
+        return jsonify({"error": t(err)}), 400
     ip = _client_ip()
     if _limiter().is_blocked(ip, _attempt_key("stepup", user.username)):
         log.warning("Passkey step-up rate limit reached for username=%s", user.username)
-        return jsonify({"error": _TOO_MANY_ATTEMPTS}), 429
+        return jsonify({"error": t(_TOO_MANY_ATTEMPTS)}), 429
     ceremony, error = _passkeys().begin_registration(user, sid, client_ip=ip)
     return _options_response(ceremony, error)
 
@@ -319,7 +333,7 @@ def passkey_register_verify():
         return denied
     err = require_csrf()
     if err:
-        return jsonify({"error": err}), 400
+        return jsonify({"error": t(err)}), 400
     credential, challenge_id = _ceremony_body()
     body = request.get_json(silent=True)
     name = body.get("name", "") if isinstance(body, dict) else ""
@@ -327,7 +341,7 @@ def passkey_register_verify():
     key = _attempt_key("stepup", user.username)
     if _limiter().is_blocked(ip, key):
         log.warning("Passkey step-up rate limit reached for username=%s", user.username)
-        return jsonify({"error": _TOO_MANY_ATTEMPTS}), 429
+        return jsonify({"error": t(_TOO_MANY_ATTEMPTS)}), 429
     _stored, error = _passkeys().finish_registration(
         user, sid, credential, challenge_id=challenge_id, name=name
     )
@@ -335,7 +349,7 @@ def passkey_register_verify():
         if error not in {STEP_UP_REQUIRED, PASSKEY_NAME_TOO_LONG, TOO_MANY_PASSKEYS}:
             _limiter().record_failure(ip, key)
         status = 429 if error == TOO_MANY_CHALLENGES else 400
-        resp = jsonify({"error": error})
+        resp = jsonify({"error": t(error)})
         resp.status_code = status
         return clear_webauthn_cookie(resp)
     _limiter().record_success(key)
@@ -350,11 +364,11 @@ def passkey_step_up_options():
         return denied
     err = require_csrf()
     if err:
-        return jsonify({"error": err}), 400
+        return jsonify({"error": t(err)}), 400
     ip = _client_ip()
     if _limiter().is_blocked(ip, _attempt_key("stepup", user.username)):
         log.warning("Passkey step-up rate limit reached for username=%s", user.username)
-        return jsonify({"error": _TOO_MANY_ATTEMPTS}), 429
+        return jsonify({"error": t(_TOO_MANY_ATTEMPTS)}), 429
     ceremony, error = _passkeys().begin_step_up(user, sid, client_ip=ip)
     return _options_response(ceremony, error)
 
@@ -366,17 +380,17 @@ def passkey_step_up_verify():
         return denied
     err = require_csrf()
     if err:
-        return jsonify({"error": err}), 400
+        return jsonify({"error": t(err)}), 400
     credential, challenge_id = _ceremony_body()
     ip = _client_ip()
     key = _attempt_key("stepup", user.username)
     if _limiter().is_blocked(ip, key):
         log.warning("Passkey step-up rate limit reached for username=%s", user.username)
-        return jsonify({"error": _TOO_MANY_ATTEMPTS}), 429
+        return jsonify({"error": t(_TOO_MANY_ATTEMPTS)}), 429
     error = _passkeys().finish_step_up(user, sid, credential, challenge_id=challenge_id)
     if error:
         _limiter().record_failure(ip, key)
-        resp = jsonify({"error": error})
+        resp = jsonify({"error": t(error)})
         resp.status_code = 400
         return clear_webauthn_cookie(resp)
     _limiter().record_success(key)

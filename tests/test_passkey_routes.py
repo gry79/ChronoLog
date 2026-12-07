@@ -216,6 +216,7 @@ class PasskeyRouteTests(ChronoTest):
         self._register_passkey("Laptop")
         credential_id = self._credential_id()
         bob = self.app.test_client()
+        bob.environ_base["HTTP_ACCEPT_LANGUAGE"] = "de"
         created = bob.post(
             "/register",
             data={
@@ -243,6 +244,7 @@ class PasskeyRouteTests(ChronoTest):
 
     def test_admin_lists_and_removes_passkeys_without_key_material(self) -> None:
         bob = self.app.test_client()
+        bob.environ_base["HTTP_ACCEPT_LANGUAGE"] = "de"
         bob.post(
             "/register",
             data={

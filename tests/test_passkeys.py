@@ -116,7 +116,7 @@ class MigrationTests(unittest.TestCase):
             )
             run_migrations(db)
             version = db.fetchone("SELECT COALESCE(MAX(version), 0) FROM schema_migrations")
-            self.assertEqual(int(version[0]), 3)
+            self.assertEqual(int(version[0]), 4)
             from app.db.repositories import UserRepository
 
             user = UserRepository(db).get_by_id(1)
@@ -125,6 +125,7 @@ class MigrationTests(unittest.TestCase):
             self.assertEqual(user.username, "ada")
             self.assertEqual(user.password_hash, "hash")
             self.assertIsNone(user.webauthn_user_handle)
+            self.assertIsNone(user.language)
             db.fetchone("SELECT step_up_until FROM sessions")
             db.fetchone(
                 """
@@ -158,7 +159,7 @@ class PasskeyServiceTests(ChronoTest):
 
     def test_schema_is_at_v3(self) -> None:
         row = self.db.fetchone("SELECT COALESCE(MAX(version), 0) FROM schema_migrations")
-        self.assertEqual(int(row[0]), 3)
+        self.assertEqual(int(row[0]), 4)
 
     def test_registration_options_are_es256_and_discoverable(self) -> None:
         self._step_up()

@@ -33,6 +33,7 @@ class User:
     created_at: Any = None
     updated_at: Any = None
     webauthn_user_handle: Optional[str] = None
+    language: Optional[str] = None
 
 
 @dataclass
@@ -102,6 +103,7 @@ def _user_from_row(row: tuple) -> User:
         created_at=row[12] if len(row) > 12 else None,
         updated_at=row[13] if len(row) > 13 else None,
         webauthn_user_handle=row[14] if len(row) > 14 else None,
+        language=row[15] if len(row) > 15 else None,
     )
 
 
@@ -211,6 +213,15 @@ class UserRepository:
             WHERE id = ?
             """,
             [password_hash, user_id],
+        )
+
+    def set_language(self, user_id: int, language: Optional[str]) -> None:
+        self.db.execute(
+            """
+            UPDATE users SET language = ?, updated_at = current_timestamp
+            WHERE id = ?
+            """,
+            [language, user_id],
         )
 
     def set_webauthn_user_handle(self, user_id: int, handle: str) -> None:

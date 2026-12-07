@@ -41,6 +41,8 @@ class ChronoTest(unittest.TestCase):
         self.app, self.db = build_app(Path(self._tmp.name))
         self.addCleanup(self.db.close)
         self.client = self.app.test_client()
+        # Existing assertions expect the original German UI.
+        self.client.environ_base["HTTP_ACCEPT_LANGUAGE"] = "de"
 
     def register(self, username: str = "ada") -> None:
         response = self.client.post(

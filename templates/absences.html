@@ -6,7 +6,7 @@
   <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-5">
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
       <div>
-        <h1 class="text-xl font-semibold text-slate-900">Absenzerfassung</h1>
+        <h1 class="text-xl font-semibold text-slate-900">{{ t('Absenzerfassung') }}</h1>
         <div class="flex items-center gap-2 mt-2">
           {% if can_prev %}
           <a href="{{ url_for('absence.absences_nav', year=year, month=month, dir='prev') }}" class="btn-icon">◀</a>
@@ -24,13 +24,12 @@
       {% if not is_closed %}
       <button type="button" data-action="add-absence"
               class="px-3 py-1.5 text-sm rounded-lg bg-chrono-800 text-white hover:bg-chrono-700">
-        + Hinzufügen
+        {{ t('+ Hinzufügen') }}
       </button>
       {% endif %}
     </div>
     <p class="text-sm text-slate-500 mt-2">
-      Bei gleichem Von/Bis-Datum kann eine Zeit in Stunden angegeben werden (z.B. Arzttermin).
-      Mehrtägige Absenzen erhalten automatisch die Soll-Stunden pro Tag.
+      {{ t('Bei gleichem Von/Bis-Datum kann eine Zeit in Stunden angegeben werden (z.B. Arzttermin). Mehrtägige Absenzen erhalten automatisch die Soll-Stunden pro Tag.') }}
     </p>
   </div>
 
@@ -44,11 +43,11 @@
         <table class="min-w-full text-sm">
           <thead class="bg-chrono-900 text-white">
             <tr>
-              <th class="px-3 py-2.5 text-left font-medium">Datum von</th>
-              <th class="px-3 py-2.5 text-left font-medium">Datum bis</th>
-              <th class="px-3 py-2.5 text-left font-medium">Zeit (h)</th>
-              <th class="px-3 py-2.5 text-left font-medium">Beschreibung</th>
-              <th class="px-3 py-2.5 text-center font-medium w-20">Aktionen</th>
+              <th class="px-3 py-2.5 text-left font-medium">{{ t('Datum von') }}</th>
+              <th class="px-3 py-2.5 text-left font-medium">{{ t('Datum bis') }}</th>
+              <th class="px-3 py-2.5 text-left font-medium">{{ t('Zeit (h)') }}</th>
+              <th class="px-3 py-2.5 text-left font-medium">{{ t('Beschreibung') }}</th>
+              <th class="px-3 py-2.5 text-center font-medium w-20">{{ t('Aktionen') }}</th>
             </tr>
           </thead>
           <tbody id="absence-body">
@@ -73,11 +72,11 @@
                 <input type="text" name="description" value="{{ item.description }}" maxlength="256"
                        class="w-full border rounded px-2 py-1 text-sm {% if is_closed %}bg-slate-100{% endif %}"
                        {% if is_closed %}readonly{% endif %}>
-                {% if item.error %}<p class="mt-1 text-xs text-red-700">{{ item.error }}</p>{% endif %}
+                {% if item.error %}<p class="mt-1 text-xs text-red-700">{{ t(item.error) }}</p>{% endif %}
               </td>
               <td class="px-2 py-1 text-center">
                 {% if not is_closed %}
-                <button type="button" data-action="delete-absence" class="btn-icon danger" title="Löschen">✕</button>
+                <button type="button" data-action="delete-absence" class="btn-icon danger" title="{{ t('Löschen') }}">✕</button>
                 {% else %}—{% endif %}
               </td>
             </tr>
@@ -90,7 +89,7 @@
     {% if not is_closed %}
     <div class="mt-4 flex justify-end">
       <button type="submit" class="px-5 py-2.5 rounded-lg bg-chrono-800 hover:bg-chrono-700 text-white font-medium shadow">
-        Speichern
+        {{ t('Speichern') }}
       </button>
     </div>
     {% endif %}

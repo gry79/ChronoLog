@@ -180,6 +180,15 @@ MIGRATIONS: list[tuple[int, str, list[str]]] = [
             """,
         ],
     ),
+    (
+        4,
+        "Per-user UI language (empty means browser language)",
+        [
+            """
+            ALTER TABLE users ADD COLUMN IF NOT EXISTS language VARCHAR
+            """,
+        ],
+    ),
 ]
 
 

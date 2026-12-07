@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from flask import Flask, request
+from flask import Flask, g, request
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from app.config import AppConfig
@@ -18,6 +18,7 @@ from app.db.repositories import (
     TimeEntryRepository,
     UserRepository,
 )
+from app.i18n import available_languages, negotiate, t
 from app.logger import log
 from app.services.absence_service import AbsenceService
 from app.services.auth_service import AuthService
@@ -25,6 +26,7 @@ from app.services.balance_service import BalanceService
 from app.services.chronos_service import ChronosService
 from app.services.time_service import TimeService
 from app.services.webauthn_service import WebAuthnService
+from app.web.helpers import SESSION_COOKIE
 from app.web.rate_limit import AttemptLimiter
 
 
@@ -103,7 +105,32 @@ def create_app(config: AppConfig, db: Database) -> Flask:
             response.headers["Pragma"] = "no-cache"
         if request.is_secure:
             response.headers["Strict-Transport-Security"] = "max-age=15552000; includeSubDomains"
+        if request.endpoint != "static":
+            response.vary.add("Accept-Language")
         return response
+
+    @app.before_request
+    def choose_language():
+        if request.endpoint == "static":
+            return
+        language = None
+        sid = request.cookies.get(SESSION_COOKIE)
+        if sid:
+            user, _sess = auth_service.resolve_session(sid, touch=False)
+            chosen = (user.language or "").strip() if user is not None else ""
+            if chosen in available_languages():
+                language = chosen
+        if language is None:
+            language = negotiate(request.headers.get("Accept-Language"))
+        g.lang = language
+
+    @app.context_processor
+    def inject_i18n():
+        return {
+            "t": t,
+            "lang": getattr(g, "lang", "en"),
+            "available_languages": available_languages(),
+        }
 
     from app.web.routes.auth_routes import bp as auth_bp
     from app.web.routes.time_routes import bp as time_bp

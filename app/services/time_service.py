@@ -15,6 +15,7 @@ from app.db.repositories import (
 from app.logger import log
 from app.services.balance_service import BalanceService
 from app.services.chronos_service import ChronosService
+from app.i18n import format_date, t
 from app.services.time_utils import (
     duration_hours,
     intervals_overlap,
@@ -201,7 +202,7 @@ class TimeService:
             days.append(
                 DayRow(
                     entry_date=d,
-                    date_label=d.strftime("%d.%m.%Y"),
+                    date_label=format_date(d),
                     weekday=weekday_name_de(d),
                     target_hours=target,
                     is_special=special is not None,
@@ -309,7 +310,7 @@ class TimeService:
                 tf = parse_time_input(row.get("time_from") or "")
                 tt = parse_time_input(row.get("time_to") or "")
             except ValueError as exc:
-                return _mark_row(row, f"Ungültige Zeitangabe: {exc}")
+                return _mark_row(row, t("Ungültige Zeitangabe: {detail}", detail=exc))
 
             desc = (row.get("description") or "")[:256]
             entry = {
@@ -325,7 +326,7 @@ class TimeService:
 
             if tf and tt and time_to_minutes_safe(tf) >= time_to_minutes_safe(tt):
                 return _mark_row(
-                    row, f"Endzeit muss nach Startzeit liegen ({d.strftime('%d.%m.%Y')})"
+                    row, t("Endzeit muss nach Startzeit liegen ({date})", date=format_date(d))
                 )
 
             by_date.setdefault(d, []).append(entry)
@@ -337,7 +338,7 @@ class TimeService:
                 for j in range(i + 1, len(complete)):
                     a, b = complete[i], complete[j]
                     if intervals_overlap(a["time_from"], a["time_to"], b["time_from"], b["time_to"]):
-                        message = f"Überlappende Zeiten am {d.strftime('%d.%m.%Y')}"
+                        message = t("Überlappende Zeiten am {date}", date=format_date(d))
                         return _mark_row(a["_src"], message, b["_src"])
 
             # Re-number sort_order

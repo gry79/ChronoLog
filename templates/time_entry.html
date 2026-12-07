@@ -11,42 +11,42 @@
         <div class="flex items-center gap-2 mt-2">
           {% if view.can_go_prev %}
           <a href="{{ url_for('time.time_nav', year=view.year, month=view.month, dir='prev') }}"
-             class="btn-icon" title="Vorheriger Monat">◀</a>
+             class="btn-icon" title="{{ t('Vorheriger Monat') }}">◀</a>
           {% else %}
           <span class="btn-icon opacity-40 cursor-not-allowed">◀</span>
           {% endif %}
           <span class="text-lg font-medium text-chrono-800 min-w-[10rem] text-center">{{ view.label }}</span>
           {% if view.can_go_next %}
           <a href="{{ url_for('time.time_nav', year=view.year, month=view.month, dir='next') }}"
-             class="btn-icon" title="Nächster Monat">▶</a>
+             class="btn-icon" title="{{ t('Nächster Monat') }}">▶</a>
           {% else %}
-          <span class="btn-icon opacity-40 cursor-not-allowed" title="Nur nach Monatsabschluss möglich">▶</span>
+          <span class="btn-icon opacity-40 cursor-not-allowed" title="{{ t('Nur nach Monatsabschluss möglich') }}">▶</span>
           {% endif %}
           {% if view.is_closed %}
-          <span class="ml-2 text-xs font-medium px-2 py-1 rounded-full bg-slate-200 text-slate-700">Abgeschlossen</span>
+          <span class="ml-2 text-xs font-medium px-2 py-1 rounded-full bg-slate-200 text-slate-700">{{ t('Abgeschlossen') }}</span>
           {% else %}
-          <span class="ml-2 text-xs font-medium px-2 py-1 rounded-full bg-emerald-100 text-emerald-800">Offen</span>
+          <span class="ml-2 text-xs font-medium px-2 py-1 rounded-full bg-emerald-100 text-emerald-800">{{ t('Offen') }}</span>
           {% endif %}
         </div>
       </div>
 
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
         <div class="bg-slate-50 rounded-lg p-3 border border-slate-100">
-          <div class="text-slate-500 text-xs">Soll / Tag</div>
+          <div class="text-slate-500 text-xs">{{ t('Soll / Tag') }}</div>
           <div class="font-semibold text-slate-900">{{ '%.1f'|format(view.daily_target) }} h</div>
         </div>
         <div class="bg-slate-50 rounded-lg p-3 border border-slate-100">
-          <div class="text-slate-500 text-xs">Soll / Monat</div>
+          <div class="text-slate-500 text-xs">{{ t('Soll / Monat') }}</div>
           <div class="font-semibold text-slate-900">{{ '%.1f'|format(view.monthly_target) }} h</div>
         </div>
         <div class="bg-slate-50 rounded-lg p-3 border border-slate-100">
-          <div class="text-slate-500 text-xs">Zeitkonto Vormonat</div>
+          <div class="text-slate-500 text-xs">{{ t('Zeitkonto Vormonat') }}</div>
           <div class="font-semibold {% if view.carried_balance < 0 %}text-red-600{% else %}text-slate-900{% endif %}">
             {{ '%.1f'|format(view.carried_balance) }} h
           </div>
         </div>
         <div class="bg-chrono-50 rounded-lg p-3 border border-chrono-100">
-          <div class="text-chrono-700 text-xs">Aktuelles Zeitkonto</div>
+          <div class="text-chrono-700 text-xs">{{ t('Aktuelles Zeitkonto') }}</div>
           <div class="font-semibold {% if view.current_balance < 0 %}text-red-600{% else %}text-chrono-900{% endif %}">
             {{ '%.1f'|format(view.current_balance) }} h
           </div>
@@ -62,7 +62,7 @@
         <input type="hidden" name="month" value="{{ view.month }}">
         <input type="hidden" name="action" value="close">
         <button type="submit" class="px-3 py-1.5 text-sm rounded-lg bg-slate-800 text-white hover:bg-slate-700">
-          Monat abschliessen
+          {{ t('Monat abschliessen') }}
         </button>
       </form>
       {% else %}
@@ -72,7 +72,7 @@
         <input type="hidden" name="month" value="{{ view.month }}">
         <input type="hidden" name="action" value="open">
         <button type="submit" class="px-3 py-1.5 text-sm rounded-lg border border-slate-300 bg-white hover:bg-slate-50">
-          Monat editieren
+          {{ t('Monat editieren') }}
         </button>
       </form>
       {% endif %}
@@ -93,12 +93,12 @@
         <table class="min-w-full text-sm">
           <thead class="bg-chrono-900 text-white">
             <tr>
-              <th class="px-3 py-2.5 text-left font-medium w-28">Datum</th>
-              <th class="px-3 py-2.5 text-left font-medium w-24">Von</th>
-              <th class="px-3 py-2.5 text-left font-medium w-24">Bis</th>
-              <th class="px-3 py-2.5 text-left font-medium w-24">Total</th>
-              <th class="px-3 py-2.5 text-left font-medium">Beschreibung</th>
-              <th class="px-3 py-2.5 text-center font-medium w-32">Aktionen</th>
+              <th class="px-3 py-2.5 text-left font-medium w-28">{{ t('Datum') }}</th>
+              <th class="px-3 py-2.5 text-left font-medium w-24">{{ t('Von') }}</th>
+              <th class="px-3 py-2.5 text-left font-medium w-24">{{ t('Bis') }}</th>
+              <th class="px-3 py-2.5 text-left font-medium w-24">{{ t('Total') }}</th>
+              <th class="px-3 py-2.5 text-left font-medium">{{ t('Beschreibung') }}</th>
+              <th class="px-3 py-2.5 text-center font-medium w-32">{{ t('Aktionen') }}</th>
             </tr>
           </thead>
           <tbody id="time-body" class="{% if view.is_closed %}opacity-90{% endif %}">
@@ -112,11 +112,11 @@
                     <span class="font-medium">{{ day.weekday }}</span>
                     {{ day.date_label }}
                     {% if day.is_special %}
-                    <span class="special-star" tabindex="0" aria-label="Spezialtag">
+                    <span class="special-star" tabindex="0" aria-label="{{ t('Spezialtag') }}">
                       ★
                       <span class="special-tooltip" role="tooltip">
-                        <span class="special-tooltip-title">{{ day.special_description or 'Spezialtag' }}</span>
-                        <span class="special-tooltip-meta">Soll: {{ '%.1f'|format(day.target_hours) }} h</span>
+                        <span class="special-tooltip-title">{{ day.special_description or t('Spezialtag') }}</span>
+                        <span class="special-tooltip-meta">{{ t('Soll: {hours} h', hours='%.1f'|format(day.target_hours)) }}</span>
                       </span>
                     </span>
                     {% endif %}
@@ -145,7 +145,7 @@
                          class="w-full border border-slate-300 rounded px-2 py-1 text-sm {% if view.is_closed %}bg-slate-100{% endif %}"
                          {% if view.is_closed %}readonly{% endif %}>
                   {% if entry.error %}
-                  <p class="mt-1 text-xs text-red-700">{{ entry.error }}</p>
+                  <p class="mt-1 text-xs text-red-700">{{ t(entry.error) }}</p>
                   {% endif %}
                 </td>
                 <td class="px-2 py-1">
@@ -153,19 +153,19 @@
                     {% if not view.is_closed %}
                       {% if entry.show_up and entry.expand_date_up %}
                       <a href="{{ url_for('time.time_expand', year=view.year, month=view.month, date=entry.expand_date_up, expand=expand_list) }}"
-                         class="btn-icon" title="Freien Tag / Feiertag oberhalb einblenden" data-action="expand-up">↑</a>
+                         class="btn-icon" title="{{ t('Freien Tag / Feiertag oberhalb einblenden') }}" data-action="expand-up">↑</a>
                       {% else %}
                       <span class="btn-icon btn-icon-spacer" aria-hidden="true" data-action="expand-up">↑</span>
                       {% endif %}
                       {% if entry.show_down and entry.expand_date_down %}
                       <a href="{{ url_for('time.time_expand', year=view.year, month=view.month, date=entry.expand_date_down, expand=expand_list) }}"
-                         class="btn-icon" title="Freien Tag / Feiertag unterhalb einblenden" data-action="expand-down">↓</a>
+                         class="btn-icon" title="{{ t('Freien Tag / Feiertag unterhalb einblenden') }}" data-action="expand-down">↓</a>
                       {% else %}
                       <span class="btn-icon btn-icon-spacer" aria-hidden="true" data-action="expand-down">↓</span>
                       {% endif %}
-                      <button type="button" data-action="add-row" class="btn-icon" title="Eintrag hinzufügen">+</button>
+                      <button type="button" data-action="add-row" class="btn-icon" title="{{ t('Eintrag hinzufügen') }}">+</button>
                       <button type="button" data-action="delete-row" class="btn-icon danger"
-                              title="Löschen{% if not day.is_expanded_zero %} (letzte Zeile leert die Eingaben){% endif %}">✕</button>
+                              title="{{ t('Löschen (letzte Zeile leert die Eingaben)') if not day.is_expanded_zero else t('Löschen') }}">✕</button>
                     {% else %}
                       <span class="text-slate-400 text-xs">—</span>
                     {% endif %}
@@ -176,9 +176,9 @@
             {% else %}
               <tr>
                 <td colspan="6" class="px-4 py-8 text-center text-slate-500">
-                  Keine Arbeitstage in diesem Monat (oder keine Chronos-Konfiguration zugewiesen).
+                  {{ t('Keine Arbeitstage in diesem Monat (oder keine Chronos-Konfiguration zugewiesen).') }}
                   {% if not user.chronos_id %}
-                  <a href="{{ url_for('settings.settings') }}" class="text-chrono-700 underline">Einstellungen öffnen</a>
+                  <a href="{{ url_for('settings.settings') }}" class="text-chrono-700 underline">{{ t('Einstellungen öffnen') }}</a>
                   {% endif %}
                 </td>
               </tr>
@@ -192,7 +192,7 @@
     <div class="mt-4 flex justify-end">
       <button type="submit"
               class="px-5 py-2.5 rounded-lg bg-chrono-800 hover:bg-chrono-700 text-white font-medium shadow">
-        Speichern
+        {{ t('Speichern') }}
       </button>
     </div>
     {% endif %}
