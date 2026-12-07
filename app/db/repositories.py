@@ -32,6 +32,7 @@ class User:
     initial_balance: float
     created_at: Any = None
     updated_at: Any = None
+    webauthn_user_handle: Optional[str] = None
 
 
 @dataclass
@@ -42,6 +43,7 @@ class SessionRow:
     last_activity: datetime
     expires_hard: datetime
     csrf_token: str
+    step_up_until: Optional[datetime] = None
 
 
 @dataclass
@@ -99,6 +101,7 @@ def _user_from_row(row: tuple) -> User:
         initial_balance=float(row[11] or 0.0),
         created_at=row[12] if len(row) > 12 else None,
         updated_at=row[13] if len(row) > 13 else None,
+        webauthn_user_handle=row[14] if len(row) > 14 else None,
     )
 
 
@@ -210,6 +213,17 @@ class UserRepository:
             [password_hash, user_id],
         )
 
+    def set_webauthn_user_handle(self, user_id: int, handle: str) -> None:
+        """Set the stable WebAuthn user handle once. A later call does not replace it."""
+        self.db.execute(
+            """
+            UPDATE users
+            SET webauthn_user_handle = ?, updated_at = current_timestamp
+            WHERE id = ? AND webauthn_user_handle IS NULL
+            """,
+            [handle, user_id],
+        )
+
     def username_exists(self, username: str, exclude_id: Optional[int] = None) -> bool:
         if exclude_id is None:
             row = self.db.fetchone(
@@ -271,6 +285,17 @@ class SessionRepository:
             last_activity=row[3],
             expires_hard=row[4],
             csrf_token=row[5],
+            step_up_until=_as_optional_datetime(row[6] if len(row) > 6 else None),
+        )
+
+    def set_step_up_until(self, session_id: str, until: Optional[datetime]) -> None:
+        stored = hash_token(session_id)
+        self.db.execute(
+            """
+            UPDATE sessions SET step_up_until = ?
+            WHERE id = ? OR id = ?
+            """,
+            [until, stored, session_id],
         )
 
     def touch(self, session_id: str) -> None:
@@ -307,6 +332,210 @@ class SessionRepository:
         )
         after = self.db.fetchone("SELECT COUNT(*) FROM sessions")
         return int((before[0] if before else 0) - (after[0] if after else 0))
+
+
+def _as_optional_datetime(value: Any) -> Optional[datetime]:
+    if value is None or isinstance(value, datetime):
+        return value
+    if isinstance(value, str):
+        return datetime.fromisoformat(value)
+    return None
+
+
+# ---------------------------------------------------------------------------
+# Passkeys
+# ---------------------------------------------------------------------------
+
+
+@dataclass
+class Passkey:
+    credential_id: str
+    user_id: int
+    public_key: str
+    sign_count: int
+    transports: str
+    aaguid: str
+    name: str
+    backup_eligible: bool
+    backup_state: bool
+    created_at: Any = None
+    last_used_at: Any = None
+
+
+@dataclass
+class WebAuthnChallenge:
+    id: str
+    challenge: str
+    user_id: Optional[int]
+    purpose: str
+    client_ip: str
+    expires_at: datetime
+    created_at: Any = None
+
+
+def _passkey_from_row(row: tuple) -> Passkey:
+    return Passkey(
+        credential_id=row[0],
+        user_id=int(row[1]),
+        public_key=row[2],
+        sign_count=int(row[3]),
+        transports=row[4] or "",
+        aaguid=row[5] or "",
+        name=row[6] or "",
+        backup_eligible=bool(row[7]),
+        backup_state=bool(row[8]),
+        created_at=row[9],
+        last_used_at=row[10],
+    )
+
+
+_PASSKEY_COLUMNS = (
+    "credential_id, user_id, public_key, sign_count, transports, aaguid, name, "
+    "backup_eligible, backup_state, created_at, last_used_at"
+)
+
+
+class PasskeyRepository:
+    def __init__(self, db: Database) -> None:
+        self.db = db
+
+    def insert(
+        self,
+        *,
+        credential_id: str,
+        user_id: int,
+        public_key: str,
+        sign_count: int,
+        transports: str,
+        aaguid: str,
+        name: str,
+        backup_eligible: bool,
+        backup_state: bool,
+    ) -> Passkey:
+        self.db.execute(
+            f"""
+            INSERT INTO webauthn_credentials (
+                {_PASSKEY_COLUMNS}
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, current_timestamp, NULL)
+            """,
+            [
+                credential_id,
+                user_id,
+                public_key,
+                sign_count,
+                transports,
+                aaguid,
+                name,
+                backup_eligible,
+                backup_state,
+            ],
+        )
+        stored = self.get_by_credential_id(credential_id)
+        assert stored is not None
+        return stored
+
+    def get_by_credential_id(self, credential_id: str) -> Optional[Passkey]:
+        row = self.db.fetchone(
+            f"SELECT {_PASSKEY_COLUMNS} FROM webauthn_credentials WHERE credential_id = ?",
+            [credential_id],
+        )
+        return _passkey_from_row(row) if row else None
+
+    def list_for_user(self, user_id: int) -> list[Passkey]:
+        rows = self.db.fetchall(
+            f"""
+            SELECT {_PASSKEY_COLUMNS}
+            FROM webauthn_credentials
+            WHERE user_id = ?
+            ORDER BY created_at, credential_id
+            """,
+            [user_id],
+        )
+        return [_passkey_from_row(row) for row in rows]
+
+    def count_for_user(self, user_id: int) -> int:
+        row = self.db.fetchone(
+            "SELECT COUNT(*) FROM webauthn_credentials WHERE user_id = ?",
+            [user_id],
+        )
+        return int(row[0]) if row else 0
+
+    def update_after_use(
+        self,
+        credential_id: str,
+        sign_count: int,
+        backup_state: bool,
+        last_used_at: datetime,
+    ) -> None:
+        self.db.execute(
+            """
+            UPDATE webauthn_credentials
+            SET sign_count = ?, backup_state = ?, last_used_at = ?
+            WHERE credential_id = ?
+            """,
+            [sign_count, backup_state, last_used_at, credential_id],
+        )
+
+    def insert_challenge(
+        self,
+        *,
+        challenge_id: str,
+        challenge: str,
+        user_id: Optional[int],
+        purpose: str,
+        client_ip: str,
+        expires_at: datetime,
+    ) -> None:
+        self.db.execute(
+            """
+            INSERT INTO webauthn_challenges (
+                id, challenge, user_id, purpose, client_ip, expires_at
+            ) VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            [challenge_id, challenge, user_id, purpose, client_ip, expires_at],
+        )
+
+    def get_challenge(self, challenge_id: str) -> Optional[WebAuthnChallenge]:
+        row = self.db.fetchone(
+            """
+            SELECT id, challenge, user_id, purpose, client_ip, expires_at, created_at
+            FROM webauthn_challenges WHERE id = ?
+            """,
+            [challenge_id],
+        )
+        if not row:
+            return None
+        expires_at = _as_optional_datetime(row[5])
+        if expires_at is None:
+            return None
+        return WebAuthnChallenge(
+            id=row[0],
+            challenge=row[1],
+            user_id=None if row[2] is None else int(row[2]),
+            purpose=row[3],
+            client_ip=row[4] or "",
+            expires_at=expires_at,
+            created_at=row[6],
+        )
+
+    def delete_challenge(self, challenge_id: str) -> None:
+        self.db.execute("DELETE FROM webauthn_challenges WHERE id = ?", [challenge_id])
+
+    def delete_expired_challenges(self, now: datetime) -> None:
+        self.db.execute(
+            "DELETE FROM webauthn_challenges WHERE expires_at < ?",
+            [now],
+        )
+
+    def count_open_challenges(self, client_ip: str, now: datetime) -> int:
+        row = self.db.fetchone(
+            """
+            SELECT COUNT(*) FROM webauthn_challenges
+            WHERE client_ip = ? AND expires_at >= ?
+            """,
+            [client_ip, now],
+        )
+        return int(row[0]) if row else 0
 
 
 # ---------------------------------------------------------------------------

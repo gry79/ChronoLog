@@ -2,13 +2,21 @@
 
 from __future__ import annotations
 
+import ipaddress
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
 import yaml
 
 from app.logger import log
+
+_RP_ID_RE = re.compile(
+    r"^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)"
+    r"(?:\.(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?))*$"
+)
 
 
 @dataclass
@@ -20,6 +28,9 @@ class AppConfig:
     web_port: int = 8080
     # Honor X-Forwarded-* only when a reverse proxy is actually in front.
     trust_proxy: bool = False
+    # WebAuthn RP ID is a hostname. Origins are the browser-facing URLs.
+    webauthn_rp_id: str = "localhost"
+    webauthn_origins: tuple[str, ...] = ("http://localhost:8080",)
     config_path: str = "config.yaml"
 
     @property
@@ -56,6 +67,14 @@ def load_config(config_path: str | Path) -> AppConfig:
     if "trust_proxy" in data:
         cfg.trust_proxy = _as_bool(data["trust_proxy"])
 
+    rp_id = cfg.webauthn_rp_id
+    origins: list[str] | tuple[str, ...] = cfg.webauthn_origins
+    if "webauthn_rp_id" in data:
+        rp_id = str(data["webauthn_rp_id"])
+    if "webauthn_origins" in data:
+        origins = _as_origin_list(data["webauthn_origins"])
+    cfg.webauthn_rp_id, cfg.webauthn_origins = _validate_webauthn(rp_id, origins)
+
     # Resolve relative db_file against config file directory
     db = Path(cfg.db_file)
     if not db.is_absolute():
@@ -81,6 +100,57 @@ def _as_bool(value: Any) -> bool:
         if normalized in {"0", "false", "no", "off"}:
             return False
     raise ValueError(f"Invalid boolean value: {value!r}")
+
+
+def _reject_ip(host: str, name: str) -> None:
+    try:
+        ipaddress.ip_address(host)
+    except ValueError:
+        return
+    raise ValueError(f"{name} must be a domain name, not an IP address")
+
+
+def _as_origin_list(value: Any) -> list[str]:
+    if not isinstance(value, list) or not value:
+        raise ValueError("webauthn_origins must be a non-empty list")
+    return [str(item) for item in value]
+
+
+def _validate_webauthn(rp_id: Any, origins: list[str] | tuple[str, ...]) -> tuple[str, tuple[str, ...]]:
+    """RP ID and origins are explicit. They are not taken from the request host."""
+    if not isinstance(rp_id, str):
+        raise ValueError(f"Invalid webauthn_rp_id: {rp_id!r}")
+    normalized_rp = rp_id.strip().lower()
+    if not _RP_ID_RE.match(normalized_rp):
+        raise ValueError(f"Invalid webauthn_rp_id: {rp_id!r}")
+    _reject_ip(normalized_rp, "webauthn_rp_id")
+
+    if not origins:
+        raise ValueError("webauthn_origins must be a non-empty list")
+
+    normalized: list[str] = []
+    for origin in origins:
+        normalized.append(_normalize_origin(str(origin), normalized_rp))
+    return normalized_rp, tuple(normalized)
+
+
+def _normalize_origin(origin: str, rp_id: str) -> str:
+    parsed = urlparse(origin.strip())
+    if parsed.scheme not in {"http", "https"} or not parsed.hostname:
+        raise ValueError(f"Invalid webauthn origin: {origin!r}")
+    if parsed.username or parsed.password or parsed.query or parsed.fragment:
+        raise ValueError(f"Invalid webauthn origin: {origin!r}")
+    if parsed.path not in {"", "/"}:
+        raise ValueError(f"Invalid webauthn origin: {origin!r}")
+    host = parsed.hostname.lower()
+    _reject_ip(host, "webauthn_origins")
+    if host != rp_id and not host.endswith("." + rp_id):
+        raise ValueError(f"webauthn origin {origin!r} is not hosted on RP ID {rp_id!r}")
+    default_port = 443 if parsed.scheme == "https" else 80
+    authority = host
+    if parsed.port is not None and parsed.port != default_port:
+        authority = f"{host}:{parsed.port}"
+    return f"{parsed.scheme.lower()}://{authority}"
 
 
 def _as_int(value: Any, name: str, minimum: int, maximum: int) -> int:

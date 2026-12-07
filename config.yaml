@@ -5,3 +5,8 @@ session_timeout_hard_min: 600
 web_port: 8080
 # Nur true setzen, wenn ein Reverse Proxy davor X-Forwarded-Proto setzt.
 trust_proxy: false
+# Passkeys: Hostname ohne Schema und Port. Keine IP.
+webauthn_rp_id: localhost
+# Exakte Origins, die der Browser sieht (Schema, Host, Port).
+webauthn_origins:
+  - http://localhost:8080

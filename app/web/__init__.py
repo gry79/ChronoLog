@@ -24,6 +24,7 @@ from app.services.auth_service import AuthService
 from app.services.balance_service import BalanceService
 from app.services.chronos_service import ChronosService
 from app.services.time_service import TimeService
+from app.services.webauthn_service import WebAuthnService
 from app.web.rate_limit import AttemptLimiter
 
 
@@ -68,6 +69,7 @@ def create_app(config: AppConfig, db: Database) -> Flask:
     app.config["ABSENCE_SVC"] = absence_service
     app.config["CHRONOS_SVC"] = chronos_service
     app.config["BALANCE_SVC"] = balance_service
+    app.config["PASSKEYS"] = WebAuthnService(users, sessions, auth_service, config, db)
 
     # Security headers
     @app.after_request

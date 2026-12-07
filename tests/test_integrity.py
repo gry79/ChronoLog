@@ -61,7 +61,7 @@ class TransactionTests(ChronoTest):
             with self.assertRaises(RuntimeError):
                 migrations.run_migrations(self.db)
             row = self.db.fetchone("SELECT COALESCE(MAX(version), 0) FROM schema_migrations")
-            self.assertEqual(int(row[0]), 2)
+            self.assertEqual(int(row[0]), 3)
         finally:
             migrations.MIGRATIONS = original
 
