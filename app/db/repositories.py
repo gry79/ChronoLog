@@ -460,6 +460,30 @@ class PasskeyRepository:
         )
         return int(row[0]) if row else 0
 
+    def rename(self, credential_id: str, user_id: int, name: str) -> None:
+        self.db.execute(
+            """
+            UPDATE webauthn_credentials SET name = ?
+            WHERE credential_id = ? AND user_id = ?
+            """,
+            [name, credential_id, user_id],
+        )
+
+    def delete(self, credential_id: str, user_id: int) -> None:
+        self.db.execute(
+            """
+            DELETE FROM webauthn_credentials
+            WHERE credential_id = ? AND user_id = ?
+            """,
+            [credential_id, user_id],
+        )
+
+    def delete_for_user(self, user_id: int) -> None:
+        self.db.execute(
+            "DELETE FROM webauthn_credentials WHERE user_id = ?",
+            [user_id],
+        )
+
     def update_after_use(
         self,
         credential_id: str,

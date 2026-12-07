@@ -15,6 +15,7 @@ Zeiterfassungsapplikation für tägliche Arbeitszeiten, Absenzen und das persön
 - **Absenzen** (eintägig mit Stunden oder mehrtägig mit Soll pro Tag)
 - **Chronos-Konfiguration** (Soll pro Arbeitstag + wiederkehrende/einmalige Spezialtage)
 - Benutzer- und Admin-Rollen, Sessions mit Idle- und Hard-Timeout
+- Anmeldung mit Passkey (WebAuthn) zusätzlich zum Passwort
 - Monat abschliessen / wieder öffnen
 - DuckDB-Persistenz mit automatischen, datenverlustfreien Migrationen beim Start
 
@@ -87,6 +88,9 @@ session_timeout_idle_min: 120   # Minuten ohne Aktivität → Logout
 session_timeout_hard_min: 600   # Absolute Session-Dauer
 web_port: 8080
 trust_proxy: false        # true nur hinter einem Reverse Proxy
+webauthn_rp_id: localhost
+webauthn_origins:
+  - http://localhost:8080
 ```
 
 | Parameter | Bedeutung | Default |
@@ -97,6 +101,27 @@ trust_proxy: false        # true nur hinter einem Reverse Proxy
 | `session_timeout_hard_min` | Hartes Timeout (Minuten) | `600` |
 | `web_port` | HTTP-Port | `8080` |
 | `trust_proxy` | `X-Forwarded-Proto` und Client-Adresse vom Proxy übernehmen | `false` |
+| `webauthn_rp_id` | Hostname für Passkeys, ohne Schema und Port. Keine IP | `localhost` |
+| `webauthn_origins` | Öffentliche Origins, die der Browser sieht | `http://localhost:8080` |
+
+### Passkeys
+
+In den Einstellungen kann ein Benutzer bis zu 10 Passkeys hinterlegen und sich danach ohne Benutzername anmelden. Das Passwort bleibt immer ein zweiter Weg.
+
+Lokal die Seite über `http://localhost:8080` öffnen. Eine IP-Adresse, auch `127.0.0.1`, ist keine gültige RP ID.
+
+Hinter einem Reverse Proxy, der TLS beendet, die öffentliche Origin eintragen und `trust_proxy: true` setzen. Damit stimmt die Client-Adresse für das Login-Limit, das Session-Cookie erhält das Secure-Flag, und HSTS wird nur über HTTPS gesendet.
+
+```yaml
+webauthn_rp_id: zeit.example.ch
+webauthn_origins:
+  - https://zeit.example.ch
+trust_proxy: true
+```
+
+Weicht der Port im Browser vom Standard ab, gehört er in die Origin, zum Beispiel `https://zeit.example.ch:8443`.
+
+Wer das Passwort noch kennt, meldet sich damit an und legt einen neuen Passkey an. Sind Passwort und alle Passkeys weg, setzt ein Administrator das Passwort zurück und kann die alten Passkeys in der Benutzerverwaltung entfernen. Einen Reset per E-Mail gibt es nicht.
 
 ## Projektstruktur
 
@@ -118,7 +143,7 @@ docker-compose.yml
 
 ## Sicherheit (Kurz)
 
-- Passwort-Hashing mit bcrypt
+- Passwort-Hashing mit bcrypt, zusätzlich Passkeys (WebAuthn)
 - Serverseitige Sessions (Cookie nur Session-ID, HttpOnly, SameSite)
 - CSRF-Schutz bei zustandsändernden Requests
 - Security-Header (CSP, X-Frame-Options, …)

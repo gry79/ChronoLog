@@ -20,6 +20,8 @@ from app.security import constant_time_equals
 
 
 SESSION_COOKIE = "chronolog_session"
+WEBAUTHN_COOKIE = "chronolog_webauthn"
+WEBAUTHN_COOKIE_MAX_AGE = 300
 
 
 def get_auth():
@@ -84,6 +86,33 @@ def set_session_cookie(response, session_id: str):
         max_age=max_age,
         httponly=True,
         samesite="Lax",
+        secure=request.is_secure,
+        path="/",
+    )
+    return response
+
+
+def set_webauthn_cookie(response, challenge_id: str):
+    """Bind a ceremony to this browser. The value is the challenge row id, not the challenge."""
+    response.set_cookie(
+        WEBAUTHN_COOKIE,
+        challenge_id,
+        max_age=WEBAUTHN_COOKIE_MAX_AGE,
+        httponly=True,
+        samesite="Strict",
+        secure=request.is_secure,
+        path="/",
+    )
+    return response
+
+
+def clear_webauthn_cookie(response):
+    response.set_cookie(
+        WEBAUTHN_COOKIE,
+        "",
+        max_age=0,
+        httponly=True,
+        samesite="Strict",
         secure=request.is_secure,
         path="/",
     )

@@ -292,6 +292,7 @@ def _render_users(edit=None, values=None, field_errors=None, create_values=None,
         create_errors=create_errors or {},
         csrf_token=g.csrf_token,
         active_nav="admin_users",
+        passkeys=current_app.config["PASSKEYS"].summaries(edit.id, include_id=False) if edit else [],
     )
 
 
@@ -510,3 +511,25 @@ def users_create():
         return fail("Benutzer konnte nicht angelegt werden.")
     flash(f"Benutzer {user.username} angelegt.", "success")
     return redirect(url_for("admin.users_edit", user_id=user.id))
+
+
+@bp.route("/users/passkeys/delete", methods=["POST"])
+@admin_required
+def passkeys_delete():
+    err = require_csrf()
+    if err:
+        flash(err, "error")
+        return redirect(url_for("admin.users_list"))
+    try:
+        user_id = int(request.form.get("user_id") or "")
+    except (TypeError, ValueError):
+        flash("Benutzer nicht gefunden.", "error")
+        return redirect(url_for("admin.users_list"))
+    target = current_app.config["USERS"].get_by_id(user_id)
+    if target is None:
+        flash("Benutzer nicht gefunden.", "error")
+        return redirect(url_for("admin.users_list"))
+    current_app.config["PASSKEYS"].delete_all_for_user(user_id)
+    log.info("Admin user id=%s deleted passkeys for user id=%s", g.current_user.id, user_id)
+    flash("Passkeys entfernt.", "success")
+    return redirect(url_for("admin.users_edit", user_id=user_id))

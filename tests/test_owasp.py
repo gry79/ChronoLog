@@ -32,6 +32,16 @@ class AccessAndSessionTests(ChronoTest):
         self.assertIn("frame-ancestors 'none'", response.headers["Content-Security-Policy"])
         self.assertEqual(response.headers["Cache-Control"], "no-store")
         self.assertNotIn("Strict-Transport-Security", response.headers)
+        policy = response.headers["Permissions-Policy"]
+        self.assertIn("geolocation=()", policy)
+        self.assertIn("microphone=()", policy)
+        self.assertIn("camera=()", policy)
+        self.assertIn("publickey-credentials-get=(self)", policy)
+        self.assertIn("publickey-credentials-create=(self)", policy)
+        self.assertIn(
+            "script-src 'self' https://cdn.jsdelivr.net https://cdn.tailwindcss.com 'unsafe-inline'",
+            response.headers["Content-Security-Policy"],
+        )
 
     def test_login_replaces_preexisting_cookie(self) -> None:
         self.register()

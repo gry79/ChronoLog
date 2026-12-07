@@ -104,6 +104,26 @@
           Speichern
         </button>
       </form>
+
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-3">
+        <h2 class="font-medium text-slate-800">Passkeys</h2>
+        {% if passkeys %}
+        <ul class="text-sm text-slate-700 space-y-1">
+          {% for item in passkeys %}
+          <li>{{ item.name }} · {{ item.kind }} · angelegt {{ item.created }} · zuletzt {{ item.last_used }}</li>
+          {% endfor %}
+        </ul>
+        <form method="post" action="{{ url_for('admin.passkeys_delete') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <input type="hidden" name="user_id" value="{{ edit.id }}">
+          <button type="submit" class="px-4 py-2 rounded-lg border border-red-300 text-red-800 text-sm">
+            Alle Passkeys entfernen
+          </button>
+        </form>
+        {% else %}
+        <p class="text-sm text-slate-500">Keine Passkeys.</p>
+        {% endif %}
+      </div>
       {% endif %}
 
       <!-- Create user -->

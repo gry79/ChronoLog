@@ -77,7 +77,10 @@ def create_app(config: AppConfig, db: Database) -> Flask:
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
-        response.headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()"
+        response.headers["Permissions-Policy"] = (
+            "geolocation=(), microphone=(), camera=(), "
+            "publickey-credentials-get=(self), publickey-credentials-create=(self)"
+        )
         # CSP allows HTMX/Tailwind CDNs and inline styles for Tailwind play CDN
         response.headers["Content-Security-Policy"] = (
             "default-src 'self'; "

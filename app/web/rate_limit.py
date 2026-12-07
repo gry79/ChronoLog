@@ -38,6 +38,18 @@ class AttemptLimiter:
                 events.append(now)
                 self._events[key] = events
 
+    def record_ip_failure(self, ip: str) -> None:
+        """Count a failure against the shared IP window only.
+
+        Used when a passkey attempt cannot be tied to an account. A shared
+        name bucket would lock every usernameless login after a few failures.
+        """
+        now = time.monotonic()
+        with self._lock:
+            events = self._prune(now, f"ip:{ip}")
+            events.append(now)
+            self._events[f"ip:{ip}"] = events
+
     def record_success(self, name: str) -> None:
         with self._lock:
             self._events.pop(f"name:{name}", None)
