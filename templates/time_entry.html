@@ -127,13 +127,13 @@
                 </td>
                 <td class="px-2 py-1">
                   <input type="text" name="time_from" value="{{ entry.time_from }}"
-                         class="time-input w-20 border border-slate-300 rounded px-2 py-1 text-sm {% if view.is_closed %}bg-slate-100{% endif %}"
+                         class="time-input cell-input w-20"
                          placeholder="hh:mm" maxlength="5"
                          {% if view.is_closed %}readonly{% endif %}>
                 </td>
                 <td class="px-2 py-1">
                   <input type="text" name="time_to" value="{{ entry.time_to }}"
-                         class="time-input w-20 border border-slate-300 rounded px-2 py-1 text-sm {% if view.is_closed %}bg-slate-100{% endif %}"
+                         class="time-input cell-input w-20"
                          placeholder="hh:mm" maxlength="5"
                          {% if view.is_closed %}readonly{% endif %}>
                 </td>
@@ -142,7 +142,7 @@
                 </td>
                 <td class="px-2 py-1">
                   <input type="text" name="description" value="{{ entry.description }}" maxlength="256"
-                         class="w-full border border-slate-300 rounded px-2 py-1 text-sm {% if view.is_closed %}bg-slate-100{% endif %}"
+                         class="cell-input w-full"
                          {% if view.is_closed %}readonly{% endif %}>
                   {% if entry.error %}
                   <p class="mt-1 text-xs text-red-700">{{ t(entry.error) }}</p>
@@ -191,7 +191,7 @@
     {% if not view.is_closed %}
     <div class="mt-4 flex justify-end">
       <button type="submit"
-              class="px-5 py-2.5 rounded-lg bg-chrono-800 hover:bg-chrono-700 text-white font-medium shadow">
+              class="btn-primary">
         {{ t('Speichern') }}
       </button>
     </div>

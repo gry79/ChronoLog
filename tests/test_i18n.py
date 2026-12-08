@@ -78,6 +78,10 @@ class NegotiationTests(ChronoTest):
         browser_text = browser.get_data(as_text=True)
         self.assertIn(">Deutsch<", browser_text)
         self.assertIn(">English<", browser_text)
+        self.assertIn('id="language" name="language" class="field"', browser_text)
+        self.assertIn('name="chronos_id" class="field"', browser_text)
+        self.assertIn('name="username"', browser_text)
+        self.assertIn('class="field"', browser_text)
         self.assertNotIn(">lang.de<", browser_text)
         self.assertNotIn(">lang.en<", browser_text)
 

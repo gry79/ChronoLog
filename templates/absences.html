@@ -55,22 +55,22 @@
             <tr class="border-t border-slate-100 {% if item.error %}bg-red-50{% endif %}">
               <td class="px-2 py-1">
                 <input type="date" name="date_from" value="{{ item.date_from }}"
-                       class="w-full border rounded px-2 py-1 text-sm {% if is_closed %}bg-slate-100{% endif %}"
+                       class="cell-input w-full"
                        {% if is_closed %}readonly{% endif %}>
               </td>
               <td class="px-2 py-1">
                 <input type="date" name="date_to" value="{{ item.date_to }}"
-                       class="w-full border rounded px-2 py-1 text-sm {% if is_closed %}bg-slate-100{% endif %}"
+                       class="cell-input w-full"
                        {% if is_closed %}readonly{% endif %}>
               </td>
               <td class="px-2 py-1">
                 <input type="text" name="hours" value="{{ item.hours }}"
-                       class="w-20 border rounded px-2 py-1 text-sm {% if is_closed %}bg-slate-100{% endif %}"
+                       class="cell-input w-20"
                        placeholder="h" {% if is_closed %}readonly{% endif %}>
               </td>
               <td class="px-2 py-1">
                 <input type="text" name="description" value="{{ item.description }}" maxlength="256"
-                       class="w-full border rounded px-2 py-1 text-sm {% if is_closed %}bg-slate-100{% endif %}"
+                       class="cell-input w-full"
                        {% if is_closed %}readonly{% endif %}>
                 {% if item.error %}<p class="mt-1 text-xs text-red-700">{{ t(item.error) }}</p>{% endif %}
               </td>
@@ -88,7 +88,7 @@
 
     {% if not is_closed %}
     <div class="mt-4 flex justify-end">
-      <button type="submit" class="px-5 py-2.5 rounded-lg bg-chrono-800 hover:bg-chrono-700 text-white font-medium shadow">
+      <button type="submit" class="btn-primary">
         {{ t('Speichern') }}
       </button>
     </div>
