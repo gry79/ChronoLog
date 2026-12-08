@@ -102,7 +102,7 @@
         return {};
       }).then(function (data) {
         if (!res.ok) {
-          var error = new Error((data && data.error) || "Die Anfrage ist fehlgeschlagen.");
+          var error = new Error((data && data.error) || tr("Die Anfrage ist fehlgeschlagen."));
           error.status = res.status;
           throw error;
         }
@@ -118,7 +118,7 @@
     var box = root.querySelector("[data-passkey-error]");
     if (box) box.classList.add("hidden");
     if (!window.PublicKeyCredential || !navigator.credentials) {
-      showError(root, "Dieser Browser unterstützt keine Passkeys.");
+      showError(root, tr("Dieser Browser unterstützt keine Passkeys."));
       return;
     }
     button.disabled = true;
@@ -144,11 +144,16 @@
         else window.location.reload();
       })
       .catch(function (err) {
-        var message = "Die Passkey-Aktion wurde abgebrochen.";
+        var message = tr("Die Passkey-Aktion wurde abgebrochen.");
         if (err && err.name !== "NotAllowedError" && err.message) message = err.message;
         showError(root, message);
         button.disabled = false;
       });
+  }
+
+  function tr(key) {
+    var bag = window.CHRONOLOG_I18N || {};
+    return Object.prototype.hasOwnProperty.call(bag, key) ? bag[key] : key;
   }
 
   document.addEventListener("click", function (e) {

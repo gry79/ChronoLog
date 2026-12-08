@@ -95,6 +95,7 @@ class AccessAndSessionTests(ChronoTest):
         )
 
         bob = self.app.test_client()
+        bob.environ_base["HTTP_ACCEPT_LANGUAGE"] = "de"
         bob.post("/login", data={"username": "bob", "password": "secret1"})
         bob_page = bob.get(f"/time?year={day.year}&month={day.month}")
         self.assertNotIn("nur-ada", bob_page.get_data(as_text=True))

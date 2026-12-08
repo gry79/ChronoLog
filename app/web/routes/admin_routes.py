@@ -5,7 +5,6 @@ from __future__ import annotations
 from flask import (
     Blueprint,
     current_app,
-    flash,
     g,
     make_response,
     redirect,
@@ -17,7 +16,8 @@ from flask import (
 from app.logger import log
 from app.security import hash_password, validate_password, validate_username
 from app.services.time_utils import is_real_calendar_day, parse_decimal
-from app.web.helpers import admin_required, clear_session_cookie, require_csrf
+from app.i18n import t
+from app.web.helpers import admin_required, clear_session_cookie, flash, require_csrf
 
 bp = Blueprint("admin", __name__, url_prefix="/admin")
 
@@ -509,7 +509,7 @@ def users_create():
     except Exception:
         log.exception("Failed to create user %s", username)
         return fail("Benutzer konnte nicht angelegt werden.")
-    flash(f"Benutzer {user.username} angelegt.", "success")
+    flash(t("Benutzer {username} angelegt.", username=user.username), "success")
     return redirect(url_for("admin.users_edit", user_id=user.id))
 
 

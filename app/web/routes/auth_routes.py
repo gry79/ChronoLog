@@ -21,6 +21,7 @@ from flask import (
 
 from webauthn import options_to_json
 
+from app.i18n import javascript_catalog, t
 from app.logger import log
 from app.services.webauthn_service import PASSKEY_LOGIN_FAILED, TOO_MANY_CHALLENGES
 from app.web.rate_limit import AttemptLimiter
@@ -131,9 +132,15 @@ def _passkey_service():
 
 
 def _json_error(message: str, status: int):
-    resp = jsonify({"error": message})
+    resp = jsonify({"error": t(message)})
     resp.status_code = status
     return clear_webauthn_cookie(resp)
+
+
+@bp.route("/i18n.js")
+def i18n_script():
+    body = "window.CHRONOLOG_I18N=" + json.dumps(javascript_catalog(), ensure_ascii=False) + ";"
+    return Response(body, mimetype="application/javascript")
 
 
 @bp.route("/login/passkey/options", methods=["POST"])
@@ -144,11 +151,11 @@ def passkey_login_options():
     ip = _client_ip()
     if _limiter().is_blocked(ip, _attempt_key("login", "")):
         log.warning("Login rate limit reached for passkey")
-        return jsonify({"error": _TOO_MANY_ATTEMPTS}), 429
+        return jsonify({"error": t(_TOO_MANY_ATTEMPTS)}), 429
     ceremony, error = _passkey_service().begin_login(client_ip=ip)
     if error or ceremony is None:
         status = 429 if error == TOO_MANY_CHALLENGES else 400
-        return jsonify({"error": error or PASSKEY_LOGIN_FAILED}), status
+        return jsonify({"error": t(error or PASSKEY_LOGIN_FAILED)}), status
     resp = current_app.response_class(options_to_json(ceremony.options), mimetype="application/json")
     return set_webauthn_cookie(resp, ceremony.challenge_id)
 
@@ -161,7 +168,7 @@ def passkey_login_verify():
     ip = _client_ip()
     if _limiter().is_blocked(ip, _attempt_key("login", "")):
         log.warning("Login rate limit reached for passkey")
-        return jsonify({"error": _TOO_MANY_ATTEMPTS}), 429
+        return jsonify({"error": t(_TOO_MANY_ATTEMPTS)}), 429
     body = request.get_json(silent=True)
     if not isinstance(body, dict):
         body = {}

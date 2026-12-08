@@ -15,6 +15,7 @@ from flask import (
 )
 
 from app.db.repositories import SessionRow, User
+from app.i18n import t
 from app.logger import log
 from app.security import constant_time_equals
 
@@ -66,14 +67,21 @@ def admin_required(view: Callable):
     return wrapped
 
 
+def flash(message, category: str = "message"):
+    """Flash a message after translating a German source string."""
+    from flask import flash as flask_flash
+
+    flask_flash(t(message) if isinstance(message, str) else message, category)
+
+
 def require_csrf() -> Optional[str]:
-    """Validate CSRF token from form or header. Returns error message or None."""
+    """Validate CSRF token from form or header. Returns a translated error or None."""
     sess: Optional[SessionRow] = getattr(g, "session_row", None)
     if not sess:
-        return "Nicht angemeldet"
+        return t("Nicht angemeldet")
     token = request.form.get("csrf_token") or request.headers.get("X-CSRF-Token")
     if not token or not constant_time_equals(token, sess.csrf_token):
-        return "Ungültiges CSRF-Token"
+        return t("Ungültiges CSRF-Token")
     return None
 
 

@@ -3,11 +3,11 @@
 
 {% block content %}
 <div class="space-y-6">
-  <h1 class="text-xl font-semibold text-slate-900">Benutzerverwaltung</h1>
+  <h1 class="text-xl font-semibold text-slate-900">{{ t('Benutzerverwaltung') }}</h1>
 
   <div class="grid lg:grid-cols-5 gap-6">
     <div class="lg:col-span-2 bg-white rounded-xl shadow-sm border border-slate-200 p-4">
-      <h2 class="font-medium text-slate-800 mb-3">Benutzer</h2>
+      <h2 class="font-medium text-slate-800 mb-3">{{ t('Benutzer') }}</h2>
       <ul class="divide-y divide-slate-100 max-h-[28rem] overflow-y-auto">
         {% for u in users %}
         <li class="py-2">
@@ -18,8 +18,8 @@
               <span class="text-slate-400 ml-1">@{{ u.username }}</span>
             </span>
             <span class="flex gap-1">
-              {% if u.is_admin %}<span class="text-xs bg-amber-100 text-amber-800 px-1.5 rounded">Admin</span>{% endif %}
-              {% if u.is_locked %}<span class="text-xs bg-red-100 text-red-800 px-1.5 rounded">Gesperrt</span>{% endif %}
+              {% if u.is_admin %}<span class="text-xs bg-amber-100 text-amber-800 px-1.5 rounded">{{ t('Admin') }}</span>{% endif %}
+              {% if u.is_locked %}<span class="text-xs bg-red-100 text-red-800 px-1.5 rounded">{{ t('Gesperrt') }}</span>{% endif %}
             </span>
           </a>
         </li>
@@ -37,91 +37,91 @@
 
         <div class="grid sm:grid-cols-2 gap-4">
           <div>
-            <label class="block text-sm font-medium text-slate-700 mb-1">Benutzername</label>
+            <label class="block text-sm font-medium text-slate-700 mb-1">{{ t('Benutzername') }}</label>
             <input type="text" name="username" value="{{ values.username }}" required class="w-full border rounded-lg px-3 py-2 text-sm {% if field_errors.get('username') %}border-red-400{% endif %}">
-            {% if field_errors.get('username') %}<p class="mt-1 text-xs text-red-700">{{ field_errors.username }}</p>{% endif %}
+            {% if field_errors.get('username') %}<p class="mt-1 text-xs text-red-700">{{ t(field_errors.username) }}</p>{% endif %}
           </div>
           <div>
-            <label class="block text-sm font-medium text-slate-700 mb-1">E-Mail</label>
+            <label class="block text-sm font-medium text-slate-700 mb-1">{{ t('E-Mail') }}</label>
             <input type="email" name="email" value="{{ values.email }}" required class="w-full border rounded-lg px-3 py-2 text-sm {% if field_errors.get('email') %}border-red-400{% endif %}">
-            {% if field_errors.get('email') %}<p class="mt-1 text-xs text-red-700">{{ field_errors.email }}</p>{% endif %}
+            {% if field_errors.get('email') %}<p class="mt-1 text-xs text-red-700">{{ t(field_errors.email) }}</p>{% endif %}
           </div>
           <div>
-            <label class="block text-sm font-medium text-slate-700 mb-1">Vorname</label>
+            <label class="block text-sm font-medium text-slate-700 mb-1">{{ t('Vorname') }}</label>
             <input type="text" name="first_name" value="{{ values.first_name }}" required class="w-full border rounded-lg px-3 py-2 text-sm {% if field_errors.get('first_name') %}border-red-400{% endif %}">
-            {% if field_errors.get('first_name') %}<p class="mt-1 text-xs text-red-700">{{ field_errors.first_name }}</p>{% endif %}
+            {% if field_errors.get('first_name') %}<p class="mt-1 text-xs text-red-700">{{ t(field_errors.first_name) }}</p>{% endif %}
           </div>
           <div>
-            <label class="block text-sm font-medium text-slate-700 mb-1">Nachname</label>
+            <label class="block text-sm font-medium text-slate-700 mb-1">{{ t('Nachname') }}</label>
             <input type="text" name="last_name" value="{{ values.last_name }}" required class="w-full border rounded-lg px-3 py-2 text-sm {% if field_errors.get('last_name') %}border-red-400{% endif %}">
-            {% if field_errors.get('last_name') %}<p class="mt-1 text-xs text-red-700">{{ field_errors.last_name }}</p>{% endif %}
+            {% if field_errors.get('last_name') %}<p class="mt-1 text-xs text-red-700">{{ t(field_errors.last_name) }}</p>{% endif %}
           </div>
           <div>
-            <label class="block text-sm font-medium text-slate-700 mb-1">Chronos</label>
+            <label class="block text-sm font-medium text-slate-700 mb-1">{{ t('Chronos') }}</label>
             <select name="chronos_id" class="form-control w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
               <option value="">—</option>
               {% for c in all_chronos %}
               <option value="{{ c.id }}" {% if values.chronos_id|string == c.id|string %}selected{% endif %}>{{ c.name }}</option>
               {% endfor %}
             </select>
-            {% if field_errors.get('chronos_id') %}<p class="mt-1 text-xs text-red-700">{{ field_errors.chronos_id }}</p>{% endif %}
+            {% if field_errors.get('chronos_id') %}<p class="mt-1 text-xs text-red-700">{{ t(field_errors.chronos_id) }}</p>{% endif %}
           </div>
           <div>
-            <label class="block text-sm font-medium text-slate-700 mb-1">Initiales Zeitkonto</label>
+            <label class="block text-sm font-medium text-slate-700 mb-1">{{ t('Initiales Zeitkonto') }}</label>
             <input type="text" name="initial_balance" value="{{ values.initial_balance }}" class="w-full border rounded-lg px-3 py-2 text-sm {% if field_errors.get('initial_balance') %}border-red-400{% endif %}">
-            {% if field_errors.get('initial_balance') %}<p class="mt-1 text-xs text-red-700">{{ field_errors.initial_balance }}</p>{% endif %}
+            {% if field_errors.get('initial_balance') %}<p class="mt-1 text-xs text-red-700">{{ t(field_errors.initial_balance) }}</p>{% endif %}
           </div>
           <div>
-            <label class="block text-sm font-medium text-slate-700 mb-1">Startjahr</label>
+            <label class="block text-sm font-medium text-slate-700 mb-1">{{ t('Startjahr') }}</label>
             <input type="number" name="start_year" value="{{ values.start_year }}" class="w-full border rounded-lg px-3 py-2 text-sm {% if field_errors.get('start_year') %}border-red-400{% endif %}">
-            {% if field_errors.get('start_year') %}<p class="mt-1 text-xs text-red-700">{{ field_errors.start_year }}</p>{% endif %}
+            {% if field_errors.get('start_year') %}<p class="mt-1 text-xs text-red-700">{{ t(field_errors.start_year) }}</p>{% endif %}
           </div>
           <div>
-            <label class="block text-sm font-medium text-slate-700 mb-1">Startmonat</label>
+            <label class="block text-sm font-medium text-slate-700 mb-1">{{ t('Startmonat') }}</label>
             <input type="number" name="start_month" value="{{ values.start_month }}" min="1" max="12" class="w-full border rounded-lg px-3 py-2 text-sm {% if field_errors.get('start_month') %}border-red-400{% endif %}">
-            {% if field_errors.get('start_month') %}<p class="mt-1 text-xs text-red-700">{{ field_errors.start_month }}</p>{% endif %}
+            {% if field_errors.get('start_month') %}<p class="mt-1 text-xs text-red-700">{{ t(field_errors.start_month) }}</p>{% endif %}
           </div>
           <div>
-            <label class="block text-sm font-medium text-slate-700 mb-1">Neues Passwort (optional)</label>
+            <label class="block text-sm font-medium text-slate-700 mb-1">{{ t('Neues Passwort (optional)') }}</label>
             <input type="password" name="new_password" minlength="6" class="w-full border rounded-lg px-3 py-2 text-sm {% if field_errors.get('new_password') %}border-red-400{% endif %}" autocomplete="new-password">
-            {% if field_errors.get('new_password') %}<p class="mt-1 text-xs text-red-700">{{ field_errors.new_password }}</p>{% endif %}
+            {% if field_errors.get('new_password') %}<p class="mt-1 text-xs text-red-700">{{ t(field_errors.new_password) }}</p>{% endif %}
           </div>
           <div class="flex items-center gap-6 pt-6">
             <label class="inline-flex items-center gap-2 text-sm">
               <input type="checkbox" name="is_admin" {% if values.is_admin %}checked{% endif %} class="rounded">
-              Administrator
+              {{ t('Administrator') }}
             </label>
             <label class="inline-flex items-center gap-2 text-sm">
               <input type="checkbox" name="is_locked" {% if values.is_locked %}checked{% endif %} class="rounded">
-              Gesperrt
+              {{ t('Gesperrt') }}
             </label>
           </div>
-          {% if field_errors.get('is_admin') %}<p class="text-xs text-red-700">{{ field_errors.is_admin }}</p>{% endif %}
-          {% if field_errors.get('is_locked') %}<p class="text-xs text-red-700">{{ field_errors.is_locked }}</p>{% endif %}
+          {% if field_errors.get('is_admin') %}<p class="text-xs text-red-700">{{ t(field_errors.is_admin) }}</p>{% endif %}
+          {% if field_errors.get('is_locked') %}<p class="text-xs text-red-700">{{ t(field_errors.is_locked) }}</p>{% endif %}
         </div>
 
         <button type="submit" class="px-4 py-2 rounded-lg bg-chrono-800 hover:bg-chrono-700 text-white text-sm font-medium">
-          Speichern
+          {{ t('Speichern') }}
         </button>
       </form>
 
       <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-3">
-        <h2 class="font-medium text-slate-800">Passkeys</h2>
+        <h2 class="font-medium text-slate-800">{{ t('Passkeys') }}</h2>
         {% if passkeys %}
         <ul class="text-sm text-slate-700 space-y-1">
           {% for item in passkeys %}
-          <li>{{ item.name }} · {{ item.kind }} · angelegt {{ item.created }} · zuletzt {{ item.last_used }}</li>
+          <li>{{ item.name }} · {{ t(item.kind) }} · {{ t('angelegt {when}', when=item.created) }} · {{ t('zuletzt {when}', when=item.last_used) }}</li>
           {% endfor %}
         </ul>
         <form method="post" action="{{ url_for('admin.passkeys_delete') }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
           <input type="hidden" name="user_id" value="{{ edit.id }}">
           <button type="submit" class="px-4 py-2 rounded-lg border border-red-300 text-red-800 text-sm">
-            Alle Passkeys entfernen
+            {{ t('Alle Passkeys entfernen') }}
           </button>
         </form>
         {% else %}
-        <p class="text-sm text-slate-500">Keine Passkeys.</p>
+        <p class="text-sm text-slate-500">{{ t('Keine Passkeys.') }}</p>
         {% endif %}
       </div>
       {% endif %}
@@ -131,42 +131,42 @@
             class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-4">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         {% if edit %}<input type="hidden" name="return_user_id" value="{{ edit.id }}">{% endif %}
-        <h2 class="font-medium text-slate-800">Neuen Benutzer anlegen</h2>
+        <h2 class="font-medium text-slate-800">{{ t('Neuen Benutzer anlegen') }}</h2>
         <div class="grid sm:grid-cols-2 gap-4">
           <div>
-            <label class="block text-sm font-medium text-slate-700 mb-1">Benutzername</label>
+            <label class="block text-sm font-medium text-slate-700 mb-1">{{ t('Benutzername') }}</label>
             <input type="text" name="username" required value="{{ create_values.username }}" class="w-full border rounded-lg px-3 py-2 text-sm {% if create_errors.get('username') %}border-red-400{% endif %}">
-            {% if create_errors.get('username') %}<p class="mt-1 text-xs text-red-700">{{ create_errors.username }}</p>{% endif %}
+            {% if create_errors.get('username') %}<p class="mt-1 text-xs text-red-700">{{ t(create_errors.username) }}</p>{% endif %}
           </div>
           <div>
-            <label class="block text-sm font-medium text-slate-700 mb-1">E-Mail</label>
+            <label class="block text-sm font-medium text-slate-700 mb-1">{{ t('E-Mail') }}</label>
             <input type="email" name="email" required value="{{ create_values.email }}" class="w-full border rounded-lg px-3 py-2 text-sm {% if create_errors.get('email') %}border-red-400{% endif %}">
-            {% if create_errors.get('email') %}<p class="mt-1 text-xs text-red-700">{{ create_errors.email }}</p>{% endif %}
+            {% if create_errors.get('email') %}<p class="mt-1 text-xs text-red-700">{{ t(create_errors.email) }}</p>{% endif %}
           </div>
           <div>
-            <label class="block text-sm font-medium text-slate-700 mb-1">Vorname</label>
+            <label class="block text-sm font-medium text-slate-700 mb-1">{{ t('Vorname') }}</label>
             <input type="text" name="first_name" required value="{{ create_values.first_name }}" class="w-full border rounded-lg px-3 py-2 text-sm {% if create_errors.get('first_name') %}border-red-400{% endif %}">
-            {% if create_errors.get('first_name') %}<p class="mt-1 text-xs text-red-700">{{ create_errors.first_name }}</p>{% endif %}
+            {% if create_errors.get('first_name') %}<p class="mt-1 text-xs text-red-700">{{ t(create_errors.first_name) }}</p>{% endif %}
           </div>
           <div>
-            <label class="block text-sm font-medium text-slate-700 mb-1">Nachname</label>
+            <label class="block text-sm font-medium text-slate-700 mb-1">{{ t('Nachname') }}</label>
             <input type="text" name="last_name" required value="{{ create_values.last_name }}" class="w-full border rounded-lg px-3 py-2 text-sm {% if create_errors.get('last_name') %}border-red-400{% endif %}">
-            {% if create_errors.get('last_name') %}<p class="mt-1 text-xs text-red-700">{{ create_errors.last_name }}</p>{% endif %}
+            {% if create_errors.get('last_name') %}<p class="mt-1 text-xs text-red-700">{{ t(create_errors.last_name) }}</p>{% endif %}
           </div>
           <div>
-            <label class="block text-sm font-medium text-slate-700 mb-1">Passwort</label>
+            <label class="block text-sm font-medium text-slate-700 mb-1">{{ t('Passwort') }}</label>
             <input type="password" name="password" required minlength="6" class="w-full border rounded-lg px-3 py-2 text-sm {% if create_errors.get('password') %}border-red-400{% endif %}">
-            {% if create_errors.get('password') %}<p class="mt-1 text-xs text-red-700">{{ create_errors.password }}</p>{% endif %}
+            {% if create_errors.get('password') %}<p class="mt-1 text-xs text-red-700">{{ t(create_errors.password) }}</p>{% endif %}
           </div>
           <div class="flex items-center pt-6">
             <label class="inline-flex items-center gap-2 text-sm">
               <input type="checkbox" name="is_admin" {% if create_values.is_admin %}checked{% endif %} class="rounded">
-              Administrator
+              {{ t('Administrator') }}
             </label>
           </div>
         </div>
         <button type="submit" class="px-4 py-2 rounded-lg bg-chrono-800 hover:bg-chrono-700 text-white text-sm font-medium">
-          Anlegen
+          {{ t('Anlegen') }}
         </button>
       </form>
     </div>

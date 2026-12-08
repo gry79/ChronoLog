@@ -90,16 +90,20 @@ def next_month(year: int, month: int) -> tuple[int, int]:
 
 
 def month_label_de(year: int, month: int) -> str:
+    from app.i18n import t
+
     names = [
         "Januar", "Februar", "März", "April", "Mai", "Juni",
         "Juli", "August", "September", "Oktober", "November", "Dezember",
     ]
-    return f"{names[month - 1]} {year}"
+    return f"{t(names[month - 1])} {year}"
 
 
 def weekday_name_de(d: date) -> str:
+    from app.i18n import t
+
     names = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
-    return names[d.weekday()]
+    return t(names[d.weekday()])
 
 
 def is_weekend(d: date) -> bool:

@@ -7,7 +7,6 @@ from datetime import date
 from flask import (
     Blueprint,
     current_app,
-    flash,
     g,
     redirect,
     render_template,
@@ -16,7 +15,7 @@ from flask import (
 )
 
 from app.services.time_utils import next_month, prev_month
-from app.web.helpers import login_required, require_csrf
+from app.web.helpers import flash, login_required, require_csrf
 
 bp = Blueprint("time", __name__)
 

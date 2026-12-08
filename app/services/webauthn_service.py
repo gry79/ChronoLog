@@ -502,14 +502,9 @@ def _counter_ok(new_count: int, current: int) -> bool:
 
 
 def _format_ts(value) -> str:
-    if isinstance(value, str):
-        try:
-            value = datetime.fromisoformat(value)
-        except ValueError:
-            return value
-    if isinstance(value, datetime):
-        return value.strftime("%d.%m.%Y %H:%M")
-    return "—"
+    from app.i18n import format_timestamp
+
+    return format_timestamp(value)
 
 
 def _normalize_name(name: str) -> tuple[str, Optional[str]]:

@@ -123,6 +123,12 @@ Weicht der Port im Browser vom Standard ab, gehört er in die Origin, zum Beispi
 
 Wer das Passwort noch kennt, meldet sich damit an und legt einen neuen Passkey an. Sind Passwort und alle Passkeys weg, setzt ein Administrator das Passwort zurück und kann die alten Passkeys in der Benutzerverwaltung entfernen. Einen Reset per E-Mail gibt es nicht.
 
+### Weitere Sprache
+
+Die Oberfläche folgt `Accept-Language`. Ist keine passende Sprache dabei, gilt Englisch. Angemeldete Benutzer können unter Einstellungen eine feste Sprache wählen oder bei der Browsersprache bleiben.
+
+Eine neue Sprache ist eine Datei `app/translations/<code>.json` mit denselben Schlüsseln wie `de.json` (die Schlüssel sind die deutschen Ausgangstexte). Der Dateiname ohne Endung ist der Sprachcode, zum Beispiel `fr.json`. Es ist kein weiterer Code nötig.
+
 ## Projektstruktur
 
 ```
