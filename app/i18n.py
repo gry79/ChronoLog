@@ -35,6 +35,25 @@ def available_languages() -> list[str]:
     return sorted(CATALOGS)
 
 
+def language_label(code: str) -> str:
+    """Endonym of a catalog language. The same name in every UI language.
+
+    Catalogs store it under ``lang.<code>``. An identity value (the key itself)
+    is skipped, so a German catalog that only mirrors its keys still shows
+    Deutsch and English.
+    """
+    key = f"lang.{code}"
+    seen: set[str] = set()
+    for lang in (code, FALLBACK_LANGUAGE, *available_languages()):
+        if lang in seen:
+            continue
+        seen.add(lang)
+        label = (CATALOGS.get(lang) or {}).get(key)
+        if label and label != key:
+            return label
+    return code
+
+
 def negotiate(header: str | None) -> str:
     """Pick a catalog from an Accept-Language header. Unknown lists fall back to English."""
     available = set(CATALOGS)
