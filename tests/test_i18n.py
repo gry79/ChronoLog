@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 from app.i18n import available_languages, negotiate
@@ -10,6 +11,28 @@ from app.db.migrations import MIGRATIONS, run_migrations
 from app.db.connection import Database
 from app.db.repositories import UserRepository
 from tests.support import ChronoTest
+
+_ROOT = Path(__file__).resolve().parents[1]
+_QUOTED_CALL = re.compile(
+    r"""(?:\b(?:t|tr|flash))\(\s*(['"])((?:\\.|(?!\1).)*)\1"""
+)
+_CONFIRM = re.compile(r"""data-confirm=(['"])(.*?)\1""")
+
+
+def _used_message_keys() -> set[str]:
+    """Literal catalog keys referenced from templates, Python, and scripts."""
+    keys: set[str] = set()
+    files = list((_ROOT / "templates").rglob("*.html"))
+    files += list((_ROOT / "app").rglob("*.py"))
+    files += list((_ROOT / "static" / "js").rglob("*.js"))
+    for path in files:
+        text = path.read_text(encoding="utf-8")
+        for pattern in (_QUOTED_CALL, _CONFIRM):
+            for match in pattern.finditer(text):
+                key = match.group(2)
+                if key and key != "lang.":
+                    keys.add(key)
+    return keys
 
 
 class NegotiationTests(ChronoTest):
@@ -24,6 +47,73 @@ class NegotiationTests(ChronoTest):
             key_sets.append(set(data))
         self.assertEqual(key_sets[0], set.intersection(*key_sets))
         self.assertEqual(available_languages(), ["de", "en"])
+
+    def test_used_keys_are_translated_and_language_names_are_endonyms(self) -> None:
+        folder = _ROOT / "app" / "translations"
+        catalogs = {
+            path.stem: json.loads(path.read_text(encoding="utf-8"))
+            for path in sorted(folder.glob("*.json"))
+        }
+        self.assertIn("de", catalogs)
+        used = _used_message_keys()
+        for code in catalogs:
+            used.add(f"lang.{code}")
+        missing = [
+            f"{name}: {key}"
+            for key in sorted(used)
+            for name, data in catalogs.items()
+            if not str(data.get(key, "")).strip()
+        ]
+        self.assertEqual(missing, [])
+        for code in catalogs:
+            key = f"lang.{code}"
+            labels = {data[key] for data in catalogs.values()}
+            self.assertEqual(labels, {catalogs["de"][key]}, key)
+            self.assertNotEqual(catalogs["de"][key], key)
+            self.assertFalse(catalogs["de"][key].startswith("lang."))
+
+    def test_german_menu_shows_endonyms_and_flash_uses_the_new_language(self) -> None:
+        self.register()
+        browser = self.client.get("/settings")
+        browser_text = browser.get_data(as_text=True)
+        self.assertIn(">Deutsch<", browser_text)
+        self.assertIn(">English<", browser_text)
+        self.assertNotIn(">lang.de<", browser_text)
+        self.assertNotIn(">lang.en<", browser_text)
+
+        user = self.app.config["USERS"].get_by_username("ada")
+        assert user is not None
+        self.app.config["USERS"].set_language(user.id, "de")
+        fixed = self.client.get("/settings", headers={"Accept-Language": "en"})
+        fixed_text = fixed.get_data(as_text=True)
+        self.assertIn('lang="de"', fixed_text)
+        self.assertIn(">Einstellungen<", fixed_text)
+        self.assertIn(">Deutsch<", fixed_text)
+        self.assertIn(">English<", fixed_text)
+
+        token = self.csrf("/settings")
+        switched = self.client.post(
+            "/settings",
+            data={"csrf_token": token, "action": "language", "language": "en"},
+            headers={"Accept-Language": "de"},
+            follow_redirects=True,
+        )
+        switched_text = switched.get_data(as_text=True)
+        self.assertIn("Language saved.", switched_text)
+        self.assertNotIn("Sprache gespeichert.", switched_text)
+        self.assertIn('lang="en"', switched_text)
+
+        token = self.csrf("/settings")
+        back = self.client.post(
+            "/settings",
+            data={"csrf_token": token, "action": "language", "language": "de"},
+            headers={"Accept-Language": "en"},
+            follow_redirects=True,
+        )
+        back_text = back.get_data(as_text=True)
+        self.assertIn("Sprache gespeichert.", back_text)
+        self.assertNotIn("Language saved.", back_text)
+        self.assertIn('lang="de"', back_text)
 
     def test_accept_language_matches_base_and_falls_back_to_english(self) -> None:
         self.assertEqual(negotiate("de-CH,en;q=0.5"), "de")

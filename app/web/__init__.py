@@ -18,7 +18,7 @@ from app.db.repositories import (
     TimeEntryRepository,
     UserRepository,
 )
-from app.i18n import available_languages, negotiate, t
+from app.i18n import available_languages, language_label, negotiate, t
 from app.logger import log
 from app.services.absence_service import AbsenceService
 from app.services.auth_service import AuthService
@@ -130,6 +130,7 @@ def create_app(config: AppConfig, db: Database) -> Flask:
             "t": t,
             "lang": getattr(g, "lang", "en"),
             "available_languages": available_languages(),
+            "language_label": language_label,
         }
 
     from app.web.routes.auth_routes import bp as auth_bp

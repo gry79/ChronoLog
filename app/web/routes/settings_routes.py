@@ -15,7 +15,7 @@ from flask import (
 )
 from webauthn import options_to_json
 
-from app.i18n import available_languages, t
+from app.i18n import available_languages, negotiate, t
 from app.logger import log
 from app.security import validate_username
 from app.services.time_utils import parse_decimal
@@ -125,6 +125,8 @@ def settings():
                 flash("Unbekannte Sprache.", "error")
                 return _render_settings(user, _profile_from_user(user))
             users.set_language(user.id, choice or None)
+            # Flash is translated now and shown on the next request.
+            g.lang = choice if choice else negotiate(request.headers.get("Accept-Language"))
             flash("Sprache gespeichert.", "success")
             return redirect(url_for("settings.settings"))
 

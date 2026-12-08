@@ -14,7 +14,7 @@
       <select id="language" name="language" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
         <option value="" {% if not user.language %}selected{% endif %}>{{ t('Browsersprache') }}</option>
         {% for code in available_languages %}
-        <option value="{{ code }}" {% if user.language == code %}selected{% endif %}>{{ t('lang.' + code) }}</option>
+        <option value="{{ code }}" {% if user.language == code %}selected{% endif %}>{{ language_label(code) }}</option>
         {% endfor %}
       </select>
     </div>

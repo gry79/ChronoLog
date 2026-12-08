@@ -127,7 +127,7 @@ Wer das Passwort noch kennt, meldet sich damit an und legt einen neuen Passkey a
 
 Die Oberfläche folgt `Accept-Language`. Ist keine passende Sprache dabei, gilt Englisch. Angemeldete Benutzer können unter Einstellungen eine feste Sprache wählen oder bei der Browsersprache bleiben.
 
-Eine neue Sprache ist eine Datei `app/translations/<code>.json` mit denselben Schlüsseln wie `de.json` (die Schlüssel sind die deutschen Ausgangstexte). Der Dateiname ohne Endung ist der Sprachcode, zum Beispiel `fr.json`. Es ist kein weiterer Code nötig.
+Eine neue Sprache ist eine Datei `app/translations/<code>.json` mit denselben Schlüsseln wie `de.json` (die Schlüssel sind die deutschen Ausgangstexte). Der Dateiname ohne Endung ist der Sprachcode, zum Beispiel `fr.json`. Es ist kein weiterer Code nötig. Der Schlüssel `lang.<code>` ist der Eigenname der Sprache, zum Beispiel `Deutsch` oder `English`, und in jedem Katalog gleich.
 
 ## Projektstruktur
 
