@@ -5,11 +5,110 @@ input[type="time"],
   font-variant-numeric: tabular-nums;
 }
 
-/* Match select height to text inputs (browser defaults shrink <select>) */
-select.form-control {
-  height: 2.5rem; /* same visual height as px-3 py-2 text-sm inputs */
-  line-height: 1.25rem;
+/* Page fields. One class so inputs and selects share height, padding, border, radius and type. */
+.field {
   box-sizing: border-box;
+  display: block;
+  width: 100%;
+  height: 2.5rem;
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.5rem;
+  background-color: #fff;
+  color: #1e293b;
+  font-family: inherit;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.field:focus {
+  outline: none;
+  border-color: #0f766e;
+  box-shadow: 0 0 0 2px rgb(15 118 110 / 0.25);
+}
+
+.field.is-invalid {
+  border-color: #f87171;
+}
+
+.field:disabled,
+.field[readonly] {
+  background-color: #f1f5f9;
+}
+
+/* In a horizontal row the field shares the line with a button. */
+.flex > .field {
+  width: auto;
+  min-width: 0;
+}
+
+/* Compact inputs inside data tables. */
+.cell-input {
+  box-sizing: border-box;
+  height: 2rem;
+  margin: 0;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.25rem;
+  background-color: #fff;
+  color: #1e293b;
+  font-family: inherit;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.cell-input:focus {
+  outline: none;
+  border-color: #0f766e;
+  box-shadow: 0 0 0 2px rgb(15 118 110 / 0.25);
+}
+
+.cell-input[readonly] {
+  background-color: #f1f5f9;
+}
+
+.btn,
+.btn-primary {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 2.5rem;
+  padding: 0 1rem;
+  border-radius: 0.5rem;
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  color: #1e293b;
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  cursor: pointer;
+}
+
+.btn:hover {
+  background: #f8fafc;
+}
+
+.btn-primary {
+  border-color: transparent;
+  background: #115e59;
+  color: #fff;
+}
+
+.btn-primary:hover {
+  background: #0f766e;
+}
+
+.btn-danger {
+  border-color: #fca5a5;
+  background: #fff;
+  color: #b91c1c;
+}
+
+.btn-danger:hover {
+  background: #fef2f2;
 }
 
 .table-scroll {

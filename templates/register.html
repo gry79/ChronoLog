@@ -23,6 +23,7 @@
       }
     }
   </script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
 </head>
 <body class="min-h-screen flex items-center justify-center bg-cover bg-center"
       style="background-image: linear-gradient(rgba(15, 23, 42, 0.55), rgba(15, 23, 42, 0.65)), url('{{ url_for('static', filename='img/login-bg.jpg') }}');">
@@ -41,38 +42,38 @@
         <div>
           <label class="block text-sm font-medium text-slate-700 mb-1">{{ t('Benutzername') }}</label>
           <input type="text" name="username" required value="{{ form.username }}"
-                 class="w-full rounded-lg border px-3 py-2 focus:ring-2 focus:ring-chrono-700 focus:outline-none {% if error_field == 'username' %}border-red-400{% else %}border-slate-300{% endif %}">
+                 class="field{% if error_field == 'username' %} is-invalid{% endif %}">
           {% if error_field == 'username' %}<p class="mt-1 text-xs text-red-700">{{ t(error) }}</p>{% endif %}
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-sm font-medium text-slate-700 mb-1">{{ t('Vorname') }}</label>
-            <input type="text" name="first_name" required value="{{ form.first_name }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 focus:ring-2 focus:ring-chrono-700 focus:outline-none">
+            <input type="text" name="first_name" required value="{{ form.first_name }}" class="field">
           </div>
           <div>
             <label class="block text-sm font-medium text-slate-700 mb-1">{{ t('Nachname') }}</label>
-            <input type="text" name="last_name" required value="{{ form.last_name }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 focus:ring-2 focus:ring-chrono-700 focus:outline-none">
+            <input type="text" name="last_name" required value="{{ form.last_name }}" class="field{% if error_field == 'name' %} is-invalid{% endif %}">
             {% if error_field == 'name' %}<p class="mt-1 text-xs text-red-700">{{ t(error) }}</p>{% endif %}
           </div>
         </div>
         <div>
           <label class="block text-sm font-medium text-slate-700 mb-1">{{ t('E-Mail') }}</label>
           <input type="email" name="email" required value="{{ form.email }}"
-                 class="w-full rounded-lg border px-3 py-2 focus:ring-2 focus:ring-chrono-700 focus:outline-none {% if error_field == 'email' %}border-red-400{% else %}border-slate-300{% endif %}">
+                 class="field{% if error_field == 'email' %} is-invalid{% endif %}">
           {% if error_field == 'email' %}<p class="mt-1 text-xs text-red-700">{{ t(error) }}</p>{% endif %}
         </div>
         <div>
           <label class="block text-sm font-medium text-slate-700 mb-1">{{ t('Passwort') }}</label>
           <input type="password" name="password" required minlength="6"
-                 class="w-full rounded-lg border px-3 py-2 focus:ring-2 focus:ring-chrono-700 focus:outline-none {% if error_field == 'password' %}border-red-400{% else %}border-slate-300{% endif %}">
+                 class="field{% if error_field == 'password' %} is-invalid{% endif %}">
           {% if error_field == 'password' %}<p class="mt-1 text-xs text-red-700">{{ t(error) }}</p>{% endif %}
           <p class="text-xs text-slate-400 mt-1">{{ t('Min. 6 Zeichen, Buchstaben und Zahlen') }}</p>
         </div>
         <div>
           <label class="block text-sm font-medium text-slate-700 mb-1">{{ t('Passwort wiederholen') }}</label>
-          <input type="password" name="password_repeat" required minlength="6" class="w-full rounded-lg border border-slate-300 px-3 py-2 focus:ring-2 focus:ring-chrono-700 focus:outline-none">
+          <input type="password" name="password_repeat" required minlength="6" class="field">
         </div>
-        <button type="submit" class="w-full bg-chrono-800 hover:bg-chrono-700 text-white font-medium py-2.5 rounded-lg transition mt-2">
+        <button type="submit" class="btn-primary w-full mt-2">
           {{ t('Registrieren') }}
         </button>
       </form>

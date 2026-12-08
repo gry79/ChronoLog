@@ -203,10 +203,10 @@
     if (!tbody) return;
     var tr = document.createElement("tr");
     tr.innerHTML =
-      '<td class="px-2 py-1"><input type="date" name="date_from" class="w-full border rounded px-2 py-1 text-sm"></td>' +
-      '<td class="px-2 py-1"><input type="date" name="date_to" class="w-full border rounded px-2 py-1 text-sm"></td>' +
-      '<td class="px-2 py-1"><input type="text" name="hours" class="w-20 border rounded px-2 py-1 text-sm" placeholder="h"></td>' +
-      '<td class="px-2 py-1"><input type="text" name="description" maxlength="256" class="w-full border rounded px-2 py-1 text-sm"></td>' +
+      '<td class="px-2 py-1"><input type="date" name="date_from" class="cell-input w-full"></td>' +
+      '<td class="px-2 py-1"><input type="date" name="date_to" class="cell-input w-full"></td>' +
+      '<td class="px-2 py-1"><input type="text" name="hours" class="cell-input w-20" placeholder="h"></td>' +
+      '<td class="px-2 py-1"><input type="text" name="description" maxlength="256" class="cell-input w-full"></td>' +
       '<td class="px-2 py-1 text-center"><button type="button" data-action="delete-absence" class="btn-icon danger" title="' + tr("Löschen") + '">✕</button></td>';
     tbody.appendChild(tr);
   });
@@ -228,11 +228,11 @@
     if (!tbody) return;
     var tr = document.createElement("tr");
     tr.innerHTML =
-      '<td class="px-2 py-1"><input type="number" name="sd_day" min="1" max="31" class="w-16 border rounded px-2 py-1 text-sm" placeholder="' + tr("TT") + '"></td>' +
-      '<td class="px-2 py-1"><input type="number" name="sd_month" min="1" max="12" class="w-16 border rounded px-2 py-1 text-sm" placeholder="' + tr("MM") + '"></td>' +
-      '<td class="px-2 py-1"><input type="number" name="sd_year" min="2000" max="2100" class="w-20 border rounded px-2 py-1 text-sm" placeholder="' + tr("opt.") + '"></td>' +
-      '<td class="px-2 py-1"><input type="text" name="sd_target" class="w-20 border rounded px-2 py-1 text-sm" placeholder="0.0"></td>' +
-      '<td class="px-2 py-1"><input type="text" name="sd_description" maxlength="256" class="w-full border rounded px-2 py-1 text-sm"></td>' +
+      '<td class="px-2 py-1"><input type="number" name="sd_day" min="1" max="31" class="cell-input w-16" placeholder="' + tr("TT") + '"></td>' +
+      '<td class="px-2 py-1"><input type="number" name="sd_month" min="1" max="12" class="cell-input w-16" placeholder="' + tr("MM") + '"></td>' +
+      '<td class="px-2 py-1"><input type="number" name="sd_year" min="2000" max="2100" class="cell-input w-20" placeholder="' + tr("opt.") + '"></td>' +
+      '<td class="px-2 py-1"><input type="text" name="sd_target" class="cell-input w-20" placeholder="0.0"></td>' +
+      '<td class="px-2 py-1"><input type="text" name="sd_description" maxlength="256" class="cell-input w-full"></td>' +
       '<td class="px-2 py-1 text-center"><button type="button" data-action="delete-special-day" class="btn-icon danger">✕</button></td>';
     tbody.appendChild(tr);
   });
