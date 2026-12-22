@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import shutil
+import tempfile
 import threading
 from contextlib import contextmanager
 from pathlib import Path
@@ -10,6 +12,14 @@ from typing import Any, Iterator, Optional, Sequence
 import duckdb
 
 from app.logger import log
+
+
+def _quote_ident(name: str) -> str:
+    return '"' + name.replace('"', '""') + '"'
+
+
+def _quote_literal(value: str) -> str:
+    return "'" + value.replace("'", "''") + "'"
 
 
 class Database:
@@ -136,6 +146,43 @@ class Database:
                     log.error("DuckDB fatal error on executemany – reconnecting: %s", exc)
                     self.reconnect()
                 raise
+
+    def backup_bytes(self) -> bytes:
+        """Write a standalone copy of this database and return its bytes.
+
+        The copy is made on the open connection while the write lock is held,
+        so no other request can change the file in the middle of the copy.
+        """
+        with self._lock:
+            tmp = Path(tempfile.mkdtemp(prefix="chronolog-backup-"))
+            alias = "chronolog_backup"
+            attached = False
+            try:
+                target = tmp / "chronolog-backup.duckdb"
+                cur = self.conn.execute("SELECT current_database()")
+                current = cur.fetchone()
+                cur.fetchall()
+                if not current or not current[0]:
+                    raise RuntimeError("DuckDB did not report the current database name")
+                source = _quote_ident(str(current[0]))
+                self.conn.execute(
+                    f"ATTACH {_quote_literal(str(target))} AS {_quote_ident(alias)}"
+                )
+                attached = True
+                self.conn.execute(
+                    f"COPY FROM DATABASE {source} TO {_quote_ident(alias)}"
+                )
+                self.conn.execute(f"CHECKPOINT {_quote_ident(alias)}")
+                self.conn.execute(f"DETACH {_quote_ident(alias)}")
+                attached = False
+                return target.read_bytes()
+            finally:
+                if attached:
+                    try:
+                        self.conn.execute(f"DETACH {_quote_ident(alias)}")
+                    except Exception:
+                        log.exception("Could not detach backup database")
+                shutil.rmtree(tmp, ignore_errors=True)
 
     def allocate_id(self, table: str, sequence: str) -> int:
         """

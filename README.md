@@ -127,6 +127,10 @@ Wer das Passwort noch kennt, meldet sich damit an und legt einen neuen Passkey a
 
 Absenzen lassen sich auch in späteren Monaten und im nächsten Jahr erfassen, solange der Monat nicht abgeschlossen ist. Die Zeiterfassung bleibt auf den aktuellen Monat beschränkt, bis der Monat abgeschlossen ist.
 
+### Backup
+
+Ein Administrator kann unter Admin → Backup eine konsistente Kopie der laufenden Datenbank als einzelne `.duckdb`-Datei herunterladen. Der Download erfolgt per POST. Die Datei enthält Schema, Daten und Sequenzen.
+
 ### Impersonation
 
 Ein Administrator kann in der Benutzerverwaltung zu einem anderen Konto wechseln. Die Sitzung bleibt das Admin-Konto, die Oberfläche zeigt die Daten des Ziel-Benutzers. Ein Banner beendet den Wechsel. Passwort und Passkeys des Ziel-Kontos lassen sich währenddessen nicht ändern. Start und Ende stehen im Log.

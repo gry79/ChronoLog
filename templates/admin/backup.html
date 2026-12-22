@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}ChronoLog{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl space-y-6">
+  <h1 class="text-xl font-semibold text-slate-900">{{ t('Backup') }}</h1>
+  <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-4">
+    <p class="text-sm text-slate-600">{{ t('Lädt eine konsistente Kopie der laufenden Datenbank als einzelne .duckdb-Datei herunter. Die Anwendung kann währenddessen weiterlaufen.') }}</p>
+    <form method="post" action="{{ url_for('admin.backup_download') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button type="submit" class="btn-primary">{{ t('Backup herunterladen') }}</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
