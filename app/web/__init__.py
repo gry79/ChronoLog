@@ -131,6 +131,7 @@ def create_app(config: AppConfig, db: Database) -> Flask:
             "lang": getattr(g, "lang", "en"),
             "available_languages": available_languages(),
             "language_label": language_label,
+            "impersonator": getattr(g, "impersonator", None),
         }
 
     from app.web.routes.auth_routes import bp as auth_bp

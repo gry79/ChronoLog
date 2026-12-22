@@ -186,6 +186,19 @@ class AuthService:
         if not user:
             return None, None
 
+        if sess.impersonated_user_id is not None:
+            target = self.users.get_by_id(sess.impersonated_user_id)
+            if user.is_admin and target is not None:
+                user = target
+            else:
+                self.sessions.set_impersonation(session_id, None)
+                log.info(
+                    "Impersonation cleared admin_id=%s target_id=%s reason=invalid",
+                    sess.user_id,
+                    sess.impersonated_user_id,
+                )
+                sess = self.sessions.get(session_id) or sess
+
         if touch:
             self.sessions.touch(session_id)
         return user, sess

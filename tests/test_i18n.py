@@ -206,7 +206,7 @@ class LanguageMigrationTests(ChronoTest):
             )
             run_migrations(db)
             row = db.fetchone("SELECT COALESCE(MAX(version), 0) FROM schema_migrations")
-            self.assertEqual(int(row[0]), 4)
+            self.assertEqual(int(row[0]), 5)
             user = UserRepository(db).get_by_id(1)
             assert user is not None
             self.assertEqual(user.username, "ada")

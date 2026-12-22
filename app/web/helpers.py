@@ -37,8 +37,14 @@ def load_current_user() -> tuple[Optional[User], Optional[SessionRow]]:
     sid = request.cookies.get(SESSION_COOKIE)
     user, sess = get_auth().resolve_session(sid)
     g.current_user = user
+    g.user = user
     g.session_row = sess
     g.csrf_token = sess.csrf_token if sess else None
+    g.impersonator = None
+    if user is not None and sess is not None and sess.impersonated_user_id is not None:
+        real = current_app.config["USERS"].get_by_id(sess.user_id)
+        if real is not None and real.id != user.id:
+            g.impersonator = real
     return user, sess
 
 
@@ -59,6 +65,13 @@ def admin_required(view: Callable):
         user, _ = load_current_user()
         if not user:
             return redirect(url_for("auth.login"))
+        if getattr(g, "impersonator", None) is not None:
+            log.warning(
+                "Denied admin access during impersonation admin id=%s path=%s",
+                g.impersonator.id,
+                request.path,
+            )
+            abort(403)
         if not user.is_admin:
             log.warning("Denied admin access for user id=%s path=%s", user.id, request.path)
             abort(403)
@@ -72,6 +85,10 @@ def flash(message, category: str = "message"):
     from flask import flash as flask_flash
 
     flask_flash(t(message) if isinstance(message, str) else message, category)
+
+
+def impersonation_active() -> bool:
+    return getattr(g, "impersonator", None) is not None
 
 
 def require_csrf() -> Optional[str]:

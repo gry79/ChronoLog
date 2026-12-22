@@ -45,6 +45,7 @@ class SessionRow:
     expires_hard: datetime
     csrf_token: str
     step_up_until: Optional[datetime] = None
+    impersonated_user_id: Optional[int] = None
 
 
 @dataclass
@@ -297,6 +298,19 @@ class SessionRepository:
             expires_hard=row[4],
             csrf_token=row[5],
             step_up_until=_as_optional_datetime(row[6] if len(row) > 6 else None),
+            impersonated_user_id=int(row[7]) if len(row) > 7 and row[7] is not None else None,
+        )
+
+    def set_impersonation(self, session_id: str, user_id: Optional[int]) -> None:
+        """Point the session at another user. The real account stays in user_id."""
+        stored = hash_token(session_id)
+        self.db.execute(
+            """
+            UPDATE sessions
+            SET impersonated_user_id = ?, step_up_until = NULL
+            WHERE id = ? OR id = ?
+            """,
+            [user_id, stored, session_id],
         )
 
     def set_step_up_until(self, session_id: str, until: Optional[datetime]) -> None:

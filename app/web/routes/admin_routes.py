@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from flask import (
     Blueprint,
+    abort,
     current_app,
     g,
     make_response,
@@ -17,7 +18,13 @@ from app.logger import log
 from app.security import hash_password, validate_password, validate_username
 from app.services.time_utils import is_real_calendar_day, parse_decimal
 from app.i18n import t
-from app.web.helpers import admin_required, clear_session_cookie, flash, require_csrf
+from app.web.helpers import (
+    admin_required,
+    clear_session_cookie,
+    flash,
+    login_required,
+    require_csrf,
+)
 
 bp = Blueprint("admin", __name__, url_prefix="/admin")
 
@@ -533,3 +540,62 @@ def passkeys_delete():
     log.info("Admin user id=%s deleted passkeys for user id=%s", g.current_user.id, user_id)
     flash("Passkeys entfernt.", "success")
     return redirect(url_for("admin.users_edit", user_id=user_id))
+
+
+def _client_ip() -> str:
+    return request.remote_addr or "unknown"
+
+
+@bp.route("/users/<int:user_id>/impersonate", methods=["POST"])
+@admin_required
+def impersonate(user_id: int):
+    err = require_csrf()
+    if err:
+        flash(err, "error")
+        return redirect(url_for("admin.users_list"))
+    admin = g.current_user
+    if user_id == admin.id:
+        abort(400)
+    target = current_app.config["USERS"].get_by_id(user_id)
+    if target is None:
+        abort(400)
+    sid = request.cookies.get("chronolog_session")
+    if not sid:
+        abort(400)
+    current_app.config["SESSIONS"].set_impersonation(sid, target.id)
+    log.info(
+        "Impersonation started admin_id=%s admin=%s target_id=%s target=%s ip=%s",
+        admin.id,
+        admin.username,
+        target.id,
+        target.username,
+        _client_ip(),
+    )
+    flash(t("Sie sehen die Anwendung jetzt als {username}.", username=target.username), "success")
+    return redirect(url_for("time.time_entry"))
+
+
+@bp.route("/impersonate/stop", methods=["POST"])
+@login_required
+def impersonate_stop():
+    err = require_csrf()
+    if err:
+        flash(err, "error")
+        return redirect(url_for("time.time_entry"))
+    admin = getattr(g, "impersonator", None)
+    target = g.current_user
+    if admin is None or target is None:
+        return redirect(url_for("time.time_entry"))
+    sid = request.cookies.get("chronolog_session")
+    if sid:
+        current_app.config["SESSIONS"].set_impersonation(sid, None)
+    log.info(
+        "Impersonation ended admin_id=%s admin=%s target_id=%s target=%s ip=%s",
+        admin.id,
+        admin.username,
+        target.id,
+        target.username,
+        _client_ip(),
+    )
+    flash("Impersonation beendet.", "success")
+    return redirect(url_for("admin.users_list"))
