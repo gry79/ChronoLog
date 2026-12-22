@@ -10,6 +10,14 @@
     return Object.prototype.hasOwnProperty.call(bag, key) ? bag[key] : key;
   }
 
+  function escapeAttr(value) {
+    return String(value)
+      .replace(/&/g, "&amp;")
+      .replace(/"/g, "&quot;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+  }
+
   document.addEventListener("submit", function (e) {
     var form = e.target;
     if (!form || !form.getAttribute) return;
@@ -96,17 +104,17 @@
   function recomputeDayTotals(tbody) {
     var rows = tbody.querySelectorAll("tr[data-date]");
     var byDate = {};
-    rows.forEach(function (tr) {
-      var d = tr.getAttribute("data-date");
+    rows.forEach(function (row) {
+      var d = row.getAttribute("data-date");
       if (!byDate[d]) byDate[d] = [];
-      byDate[d].push(tr);
+      byDate[d].push(row);
     });
     Object.keys(byDate).forEach(function (d) {
       var running = 0;
-      byDate[d].forEach(function (tr) {
-        var fromEl = tr.querySelector('input[name="time_from"]');
-        var toEl = tr.querySelector('input[name="time_to"]');
-        var totalEl = tr.querySelector(".day-total");
+      byDate[d].forEach(function (row) {
+        var fromEl = row.querySelector('input[name="time_from"]');
+        var toEl = row.querySelector('input[name="time_to"]');
+        var totalEl = row.querySelector(".day-total");
         var f = fromEl ? normalizeTime(fromEl.value) : "";
         var t = toEl ? normalizeTime(toEl.value) : "";
         var fm = minutes(f);
@@ -139,11 +147,11 @@
     var btn = e.target.closest("[data-action='add-row']");
     if (!btn) return;
     e.preventDefault();
-    var tr = btn.closest("tr");
-    if (!tr) return;
-    var date = tr.getAttribute("data-date");
-    var tbody = tr.parentElement;
-    var clone = tr.cloneNode(true);
+    var row = btn.closest("tr");
+    if (!row) return;
+    var date = row.getAttribute("data-date");
+    var tbody = row.parentElement;
+    var clone = row.cloneNode(true);
     // Only the first row of a day shows the date (same as after reload)
     clone.querySelectorAll(".day-label").forEach(function (el) {
       el.remove();
@@ -168,7 +176,7 @@
       spacer.textContent = b.textContent.trim() || (b.getAttribute("data-action") === "expand-up" ? "↑" : "↓");
       b.replaceWith(spacer);
     });
-    tr.after(clone);
+    row.after(clone);
     recomputeDayTotals(tbody);
   });
 
@@ -177,15 +185,15 @@
     var btn = e.target.closest("[data-action='delete-row']");
     if (!btn) return;
     e.preventDefault();
-    var tr = btn.closest("tr");
-    if (!tr) return;
-    var tbody = tr.parentElement;
-    var date = tr.getAttribute("data-date");
+    var row = btn.closest("tr");
+    if (!row) return;
+    var tbody = row.parentElement;
+    var date = row.getAttribute("data-date");
     var siblings = tbody.querySelectorAll('tr[data-date="' + date + '"]');
     if (siblings.length > 1) {
-      tr.remove();
+      row.remove();
     } else {
-      tr.querySelectorAll('input[name="time_from"], input[name="time_to"], input[name="description"]').forEach(
+      row.querySelectorAll('input[name="time_from"], input[name="time_to"], input[name="description"]').forEach(
         function (inp) {
           inp.value = "";
         }
@@ -201,22 +209,22 @@
     e.preventDefault();
     var tbody = document.getElementById("absence-body");
     if (!tbody) return;
-    var tr = document.createElement("tr");
-    tr.innerHTML =
+    var row = document.createElement("tr");
+    row.innerHTML =
       '<td class="px-2 py-1"><input type="date" name="date_from" class="cell-input w-full"></td>' +
       '<td class="px-2 py-1"><input type="date" name="date_to" class="cell-input w-full"></td>' +
       '<td class="px-2 py-1"><input type="text" name="hours" class="cell-input w-20" placeholder="h"></td>' +
       '<td class="px-2 py-1"><input type="text" name="description" maxlength="256" class="cell-input w-full"></td>' +
-      '<td class="px-2 py-1 text-center"><button type="button" data-action="delete-absence" class="btn-icon danger" title="' + tr("Löschen") + '">✕</button></td>';
-    tbody.appendChild(tr);
+      '<td class="px-2 py-1 text-center"><button type="button" data-action="delete-absence" class="btn-icon danger" title="' + escapeAttr(tr("Löschen")) + '">✕</button></td>';
+    tbody.appendChild(row);
   });
 
   document.addEventListener("click", function (e) {
     var btn = e.target.closest("[data-action='delete-absence']");
     if (!btn) return;
     e.preventDefault();
-    var tr = btn.closest("tr");
-    if (tr) tr.remove();
+    var row = btn.closest("tr");
+    if (row) row.remove();
   });
 
   // Special day add row (admin)
@@ -226,22 +234,22 @@
     e.preventDefault();
     var tbody = document.getElementById("special-days-body");
     if (!tbody) return;
-    var tr = document.createElement("tr");
-    tr.innerHTML =
-      '<td class="px-2 py-1"><input type="number" name="sd_day" min="1" max="31" class="cell-input w-16" placeholder="' + tr("TT") + '"></td>' +
-      '<td class="px-2 py-1"><input type="number" name="sd_month" min="1" max="12" class="cell-input w-16" placeholder="' + tr("MM") + '"></td>' +
-      '<td class="px-2 py-1"><input type="number" name="sd_year" min="2000" max="2100" class="cell-input w-20" placeholder="' + tr("opt.") + '"></td>' +
+    var row = document.createElement("tr");
+    row.innerHTML =
+      '<td class="px-2 py-1"><input type="number" name="sd_day" min="1" max="31" class="cell-input w-16" placeholder="' + escapeAttr(tr("TT")) + '"></td>' +
+      '<td class="px-2 py-1"><input type="number" name="sd_month" min="1" max="12" class="cell-input w-16" placeholder="' + escapeAttr(tr("MM")) + '"></td>' +
+      '<td class="px-2 py-1"><input type="number" name="sd_year" min="2000" max="2100" class="cell-input w-20" placeholder="' + escapeAttr(tr("opt.")) + '"></td>' +
       '<td class="px-2 py-1"><input type="text" name="sd_target" class="cell-input w-20" placeholder="0.0"></td>' +
       '<td class="px-2 py-1"><input type="text" name="sd_description" maxlength="256" class="cell-input w-full"></td>' +
       '<td class="px-2 py-1 text-center"><button type="button" data-action="delete-special-day" class="btn-icon danger">✕</button></td>';
-    tbody.appendChild(tr);
+    tbody.appendChild(row);
   });
 
   document.addEventListener("click", function (e) {
     var btn = e.target.closest("[data-action='delete-special-day']");
     if (!btn) return;
     e.preventDefault();
-    var tr = btn.closest("tr");
-    if (tr) tr.remove();
+    var row = btn.closest("tr");
+    if (row) row.remove();
   });
 })();
