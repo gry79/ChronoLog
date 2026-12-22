@@ -13,7 +13,7 @@ from app.services.time_utils import (
     duration_hours,
     effective_start,
     parse_decimal,
-    validate_month_view,
+    validate_absence_month,
 )
 
 
@@ -57,7 +57,7 @@ class AbsenceService:
     def save_for_month(
         self, user: User, year: int, month: int, raw_rows: list[dict]
     ) -> Optional[str]:
-        window = validate_month_view(
+        window = validate_absence_month(
             year, month, effective_start(user.start_year, user.start_month)
         )
         if window:
