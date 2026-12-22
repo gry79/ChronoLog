@@ -66,7 +66,7 @@
               <td class="px-2 py-1">
                 <input type="text" name="hours" value="{{ item.hours }}"
                        class="cell-input w-20"
-                       placeholder="h" {% if is_closed %}readonly{% endif %}>
+                       placeholder="h" {% if is_closed or (item.date_from and item.date_to and item.date_from != item.date_to) %}readonly{% endif %}>
               </td>
               <td class="px-2 py-1">
                 <input type="text" name="description" value="{{ item.description }}" maxlength="256"

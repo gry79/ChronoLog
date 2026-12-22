@@ -217,7 +217,42 @@
       '<td class="px-2 py-1"><input type="text" name="description" maxlength="256" class="cell-input w-full"></td>' +
       '<td class="px-2 py-1 text-center"><button type="button" data-action="delete-absence" class="btn-icon danger" title="' + escapeAttr(tr("Löschen")) + '">✕</button></td>';
     tbody.appendChild(row);
+    syncAbsenceHours(row);
   });
+
+  function syncAbsenceHours(row) {
+    var fromEl = row.querySelector('input[name="date_from"]');
+    var toEl = row.querySelector('input[name="date_to"]');
+    var hoursEl = row.querySelector('input[name="hours"]');
+    if (!fromEl || !toEl || !hoursEl) return;
+    // A closed month already marks the date fields readonly. Leave hours alone.
+    if (fromEl.readOnly || toEl.readOnly) return;
+    var multiDay = fromEl.value && toEl.value && fromEl.value !== toEl.value;
+    if (multiDay) {
+      hoursEl.readOnly = true;
+      hoursEl.value = "";
+    } else {
+      hoursEl.readOnly = false;
+    }
+  }
+
+  function onAbsenceDateChange(e) {
+    var input = e.target;
+    if (!input || (input.name !== "date_from" && input.name !== "date_to")) return;
+    if (!input.closest("#absence-body")) return;
+    var row = input.closest("tr");
+    if (row) syncAbsenceHours(row);
+  }
+
+  document.addEventListener("input", onAbsenceDateChange);
+  document.addEventListener("change", onAbsenceDateChange);
+
+  var absenceBody = document.getElementById("absence-body");
+  if (absenceBody) {
+    absenceBody.querySelectorAll("tr").forEach(function (row) {
+      syncAbsenceHours(row);
+    });
+  }
 
   document.addEventListener("click", function (e) {
     var btn = e.target.closest("[data-action='delete-absence']");
