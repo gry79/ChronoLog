@@ -28,3 +28,13 @@ class TranslationHelperShadowTests(unittest.TestCase):
         source = (_JS / "app.js").read_text(encoding="utf-8")
         self.assertIn('escapeAttr(tr("Löschen"))', source)
         self.assertNotIn('title="\' + tr("Löschen")', source)
+
+    def test_absence_hours_toggle_with_the_date_range(self) -> None:
+        source = (_JS / "app.js").read_text(encoding="utf-8")
+        self.assertIn("function syncAbsenceHours(row)", source)
+        self.assertIn('document.addEventListener("input", onAbsenceDateChange)', source)
+        self.assertIn('document.addEventListener("change", onAbsenceDateChange)', source)
+        self.assertIn("hoursEl.readOnly = true", source)
+        self.assertIn('hoursEl.value = ""', source)
+        self.assertIn("hoursEl.readOnly = false", source)
+        self.assertIn("syncAbsenceHours(row)", source)
