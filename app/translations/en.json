@@ -227,5 +227,8 @@
   "Impersonation beendet.": "Impersonation ended.",
   "Sie sehen die Anwendung jetzt als {username}.": "You are now viewing the application as {username}.",
   "Sie sind als {user} angemeldet. Ihr Admin-Konto ist {admin}.": "You are signed in as {user}. Your admin account is {admin}.",
-  "Passwort und Passkeys können während der Impersonation nicht geändert werden.": "Password and passkeys cannot be changed while impersonating."
+  "Passwort und Passkeys können während der Impersonation nicht geändert werden.": "Password and passkeys cannot be changed while impersonating.",
+  "Backup": "Backup",
+  "Backup herunterladen": "Download backup",
+  "Lädt eine konsistente Kopie der laufenden Datenbank als einzelne .duckdb-Datei herunter. Die Anwendung kann währenddessen weiterlaufen.": "Downloads a consistent copy of the running database as a single .duckdb file. The application can keep running meanwhile."
 }

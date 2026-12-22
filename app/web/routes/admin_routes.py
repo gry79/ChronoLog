@@ -14,6 +14,8 @@ from flask import (
     url_for,
 )
 
+from app.services.time_utils import now_local
+
 from app.logger import log
 from app.security import hash_password, validate_password, validate_username
 from app.services.time_utils import is_real_calendar_day, parse_decimal
@@ -301,6 +303,42 @@ def _render_users(edit=None, values=None, field_errors=None, create_values=None,
         active_nav="admin_users",
         passkeys=current_app.config["PASSKEYS"].summaries(edit.id, include_id=False) if edit else [],
     )
+
+
+@bp.route("/backup")
+@admin_required
+def backup_page():
+    return render_template(
+        "admin/backup.html",
+        user=g.current_user,
+        csrf_token=g.csrf_token,
+        active_nav="admin_backup",
+    )
+
+
+@bp.route("/backup/download", methods=["POST"])
+@admin_required
+def backup_download():
+    err = require_csrf()
+    if err:
+        abort(400)
+    payload = current_app.config["DB"].backup_bytes()
+    stamp = now_local().strftime("%Y%m%d-%H%M%S")
+    filename = f"chronolog-backup-{stamp}.duckdb"
+    admin = g.current_user
+    log.info(
+        "Database backup downloaded admin_id=%s admin=%s ip=%s bytes=%s",
+        admin.id,
+        admin.username,
+        request.remote_addr or "unknown",
+        len(payload),
+    )
+    response = make_response(payload)
+    response.headers["Content-Type"] = "application/octet-stream"
+    response.headers["Content-Disposition"] = f'attachment; filename="{filename}"'
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
 
 
 @bp.route("/users")
