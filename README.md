@@ -123,6 +123,10 @@ Weicht der Port im Browser vom Standard ab, gehört er in die Origin, zum Beispi
 
 Wer das Passwort noch kennt, meldet sich damit an und legt einen neuen Passkey an. Sind Passwort und alle Passkeys weg, setzt ein Administrator das Passwort zurück und kann die alten Passkeys in der Benutzerverwaltung entfernen. Einen Reset per E-Mail gibt es nicht.
 
+### Absenzen im Voraus
+
+Absenzen lassen sich auch in späteren Monaten und im nächsten Jahr erfassen, solange der Monat nicht abgeschlossen ist. Die Zeiterfassung bleibt auf den aktuellen Monat beschränkt, bis der Monat abgeschlossen ist.
+
 ### Impersonation
 
 Ein Administrator kann in der Benutzerverwaltung zu einem anderen Konto wechseln. Die Sitzung bleibt das Admin-Konto, die Oberfläche zeigt die Daten des Ziel-Benutzers. Ein Banner beendet den Wechsel. Passwort und Passkeys des Ziel-Kontos lassen sich währenddessen nicht ändern. Start und Ende stehen im Log.

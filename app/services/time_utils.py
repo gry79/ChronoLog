@@ -179,3 +179,18 @@ def validate_month_view(
     if (year, month) < start or (year, month) > (today.year, today.month):
         return "Monat liegt ausserhalb des erlaubten Bereichs"
     return None
+
+
+def validate_absence_month(
+    year: int,
+    month: int,
+    start: tuple[int, int],
+) -> Optional[str]:
+    """Absences may be planned ahead. Time entry stays limited to the current month."""
+    if not isinstance(year, int) or not isinstance(month, int):
+        return "Ungültiger Monat"
+    if not (1970 <= year <= 2100 and 1 <= month <= 12):
+        return "Ungültiger Monat"
+    if (year, month) < start:
+        return "Monat liegt ausserhalb des erlaubten Bereichs"
+    return None
