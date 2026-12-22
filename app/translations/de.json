@@ -221,5 +221,11 @@
   "So": "So",
   "Dieser Browser unterstützt keine Passkeys.": "Dieser Browser unterstützt keine Passkeys.",
   "Die Anfrage ist fehlgeschlagen.": "Die Anfrage ist fehlgeschlagen.",
-  "Die Passkey-Aktion wurde abgebrochen.": "Die Passkey-Aktion wurde abgebrochen."
+  "Die Passkey-Aktion wurde abgebrochen.": "Die Passkey-Aktion wurde abgebrochen.",
+  "Wechseln": "Wechseln",
+  "Impersonation beenden": "Impersonation beenden",
+  "Impersonation beendet.": "Impersonation beendet.",
+  "Sie sehen die Anwendung jetzt als {username}.": "Sie sehen die Anwendung jetzt als {username}.",
+  "Sie sind als {user} angemeldet. Ihr Admin-Konto ist {admin}.": "Sie sind als {user} angemeldet. Ihr Admin-Konto ist {admin}.",
+  "Passwort und Passkeys können während der Impersonation nicht geändert werden.": "Passwort und Passkeys können während der Impersonation nicht geändert werden."
 }

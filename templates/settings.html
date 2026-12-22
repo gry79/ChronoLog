@@ -88,6 +88,9 @@
     </div>
   </form>
 
+  {% if impersonator %}
+  <p class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 text-sm text-slate-600">{{ t('Passwort und Passkeys können während der Impersonation nicht geändert werden.') }}</p>
+  {% else %}
   <form method="post" class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-4">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     <input type="hidden" name="action" value="password">
@@ -118,7 +121,9 @@
       {{ t('Passwort ändern') }}
     </button>
   </form>
+  {% endif %}
 
+  {% if not impersonator %}
   <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-4">
     <h2 class="font-medium text-slate-900">{{ t('Passkeys') }}</h2>
     <p class="text-sm text-slate-500">{{ t('Anmeldung ohne Passwort, zum Beispiel mit Fingerabdruck oder einem Sicherheitsschlüssel. Das Passwort bleibt als Ersatz.') }}</p>
@@ -200,6 +205,7 @@
     </div>
     {% endif %}
   </section>
+  {% endif %}
 </div>
 {% endblock %}
 

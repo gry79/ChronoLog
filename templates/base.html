@@ -41,6 +41,17 @@
   {% block head %}{% endblock %}
 </head>
 <body class="min-h-screen bg-slate-50 text-slate-800 antialiased">
+  {% if impersonator and user %}
+  <div class="bg-amber-100 border-b border-amber-300 text-amber-950">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-sm">
+      <p>{{ t('Sie sind als {user} angemeldet. Ihr Admin-Konto ist {admin}.', user=user.username, admin=impersonator.username) }}</p>
+      <form method="post" action="{{ url_for('admin.impersonate_stop') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button type="submit" class="btn">{{ t('Impersonation beenden') }}</button>
+      </form>
+    </div>
+  </div>
+  {% endif %}
   {% if user is defined and user %}
   <nav class="bg-chrono-900 text-white shadow-lg">
     <div class="max-w-7xl mx-auto px-4 sm:px-6">
@@ -62,7 +73,7 @@
                class="px-3 py-1.5 rounded-md {% if active_nav == 'settings' %}bg-chrono-700{% else %}hover:bg-chrono-800{% endif %}">
               {{ t('Einstellungen') }}
             </a>
-            {% if user.is_admin %}
+            {% if user.is_admin and not impersonator %}
             <div class="relative admin-dropdown">
               <button type="button"
                       class="admin-dropdown-btn px-3 py-1.5 rounded-md {% if active_nav and active_nav.startswith('admin') %}bg-chrono-700{% else %}hover:bg-chrono-800{% endif %}"

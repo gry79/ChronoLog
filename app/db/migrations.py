@@ -189,6 +189,16 @@ MIGRATIONS: list[tuple[int, str, list[str]]] = [
             """,
         ],
     ),
+    (
+        5,
+        "Admin impersonation on the server session",
+        [
+            # Appended column only. user_id stays the real account.
+            """
+            ALTER TABLE sessions ADD COLUMN IF NOT EXISTS impersonated_user_id INTEGER
+            """,
+        ],
+    ),
 ]
 
 

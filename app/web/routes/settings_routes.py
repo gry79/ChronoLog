@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from flask import (
     Blueprint,
+    abort,
     current_app,
     g,
     jsonify,
@@ -26,6 +27,7 @@ from app.services.webauthn_service import (
     TOO_MANY_PASSKEYS,
 )
 from app.web.helpers import (
+    impersonation_active,
     SESSION_COOKIE,
     WEBAUTHN_COOKIE,
     clear_session_cookie,
@@ -131,6 +133,8 @@ def settings():
             return redirect(url_for("settings.settings"))
 
         if action == "password":
+            if impersonation_active():
+                abort(403)
             err = require_csrf()
             if err:
                 flash(err, "error")
@@ -265,6 +269,8 @@ def _ceremony_body() -> tuple[dict, str]:
 @bp.route("/settings/passkeys/step-up", methods=["POST"])
 @login_required
 def passkey_step_up_password():
+    if impersonation_active():
+        abort(403)
     user = current_app.config["USERS"].get_by_id(g.current_user.id)
     err = require_csrf()
     if err:
@@ -289,6 +295,8 @@ def passkey_step_up_password():
 @bp.route("/settings/passkeys/rename", methods=["POST"])
 @login_required
 def passkey_rename():
+    if impersonation_active():
+        abort(403)
     user = current_app.config["USERS"].get_by_id(g.current_user.id)
     err = require_csrf()
     if err:
@@ -302,6 +310,8 @@ def passkey_rename():
 @bp.route("/settings/passkeys/delete", methods=["POST"])
 @login_required
 def passkey_delete():
+    if impersonation_active():
+        abort(403)
     user = current_app.config["USERS"].get_by_id(g.current_user.id)
     err = require_csrf()
     if err:
@@ -317,6 +327,8 @@ def passkey_register_options():
     user, sid, denied = _json_user()
     if denied:
         return denied
+    if impersonation_active():
+        abort(403)
     err = require_csrf()
     if err:
         return jsonify({"error": t(err)}), 400
@@ -333,6 +345,8 @@ def passkey_register_verify():
     user, sid, denied = _json_user()
     if denied:
         return denied
+    if impersonation_active():
+        abort(403)
     err = require_csrf()
     if err:
         return jsonify({"error": t(err)}), 400
@@ -364,6 +378,8 @@ def passkey_step_up_options():
     user, sid, denied = _json_user()
     if denied:
         return denied
+    if impersonation_active():
+        abort(403)
     err = require_csrf()
     if err:
         return jsonify({"error": t(err)}), 400
@@ -380,6 +396,8 @@ def passkey_step_up_verify():
     user, sid, denied = _json_user()
     if denied:
         return denied
+    if impersonation_active():
+        abort(403)
     err = require_csrf()
     if err:
         return jsonify({"error": t(err)}), 400
