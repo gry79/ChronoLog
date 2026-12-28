@@ -129,7 +129,9 @@ Absenzen lassen sich auch in späteren Monaten und im nächsten Jahr erfassen, s
 
 ### Backup
 
-Ein Administrator kann unter Admin → Backup eine konsistente Kopie der laufenden Datenbank als einzelne `.duckdb`-Datei herunterladen. Der Download erfolgt per POST. Die Datei enthält Schema, Daten und Sequenzen.
+Ein Administrator kann unter Admin → Backup & Restore eine konsistente Kopie der laufenden Datenbank als einzelne `.duckdb`-Datei herunterladen. Der Download erfolgt per POST. Die Datei enthält Schema, Daten und Sequenzen.
+
+Eine Wiederherstellung läuft in zwei Schritten: Datei hochladen und prüfen, dann nach Passwort- oder Passkey-Bestätigung und einer ausdrücklichen Checkbox einspielen. Vor dem Tausch entsteht eine Sicherung `chronolog.db.pre-restore-…` neben der Datenbank. Davon bleiben die drei neuesten. Danach sind alle Sitzungen beendet.
 
 ### Impersonation
 

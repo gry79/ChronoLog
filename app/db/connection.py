@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import shutil
 import tempfile
 import threading
@@ -12,6 +13,7 @@ from typing import Any, Iterator, Optional, Sequence
 import duckdb
 
 from app.logger import log
+from app.services.time_utils import now_local
 
 
 def _quote_ident(name: str) -> str:
@@ -155,34 +157,106 @@ class Database:
         """
         with self._lock:
             tmp = Path(tempfile.mkdtemp(prefix="chronolog-backup-"))
-            alias = "chronolog_backup"
-            attached = False
             try:
                 target = tmp / "chronolog-backup.duckdb"
-                cur = self.conn.execute("SELECT current_database()")
-                current = cur.fetchone()
-                cur.fetchall()
-                if not current or not current[0]:
-                    raise RuntimeError("DuckDB did not report the current database name")
-                source = _quote_ident(str(current[0]))
-                self.conn.execute(
-                    f"ATTACH {_quote_literal(str(target))} AS {_quote_ident(alias)}"
-                )
-                attached = True
-                self.conn.execute(
-                    f"COPY FROM DATABASE {source} TO {_quote_ident(alias)}"
-                )
-                self.conn.execute(f"CHECKPOINT {_quote_ident(alias)}")
-                self.conn.execute(f"DETACH {_quote_ident(alias)}")
-                attached = False
+                self._write_backup_unlocked(target)
                 return target.read_bytes()
             finally:
-                if attached:
-                    try:
-                        self.conn.execute(f"DETACH {_quote_ident(alias)}")
-                    except Exception:
-                        log.exception("Could not detach backup database")
                 shutil.rmtree(tmp, ignore_errors=True)
+
+    def _write_backup_unlocked(self, target: Path) -> None:
+        alias = "chronolog_backup"
+        attached = False
+        try:
+            cur = self.conn.execute("SELECT current_database()")
+            current = cur.fetchone()
+            cur.fetchall()
+            if not current or not current[0]:
+                raise RuntimeError("DuckDB did not report the current database name")
+            source = _quote_ident(str(current[0]))
+            self.conn.execute(
+                f"ATTACH {_quote_literal(str(target))} AS {_quote_ident(alias)}"
+            )
+            attached = True
+            self.conn.execute(f"COPY FROM DATABASE {source} TO {_quote_ident(alias)}")
+            self.conn.execute(f"CHECKPOINT {_quote_ident(alias)}")
+            self.conn.execute(f"DETACH {_quote_ident(alias)}")
+            attached = False
+        finally:
+            if attached:
+                try:
+                    self.conn.execute(f"DETACH {_quote_ident(alias)}")
+                except Exception:
+                    log.exception("Could not detach backup database")
+
+    def restore_from(self, staged: Path, migrate) -> Path:
+        """Replace the live database with a validated backup.
+
+        A pre-restore copy is written first. If opening or migrating the new
+        file fails, that copy is put back before the error is raised.
+        """
+        with self._lock:
+            stamp = now_local().strftime("%Y%m%d-%H%M%S")
+            pre = self.db_path.with_name(
+                f"{self.db_path.name}.pre-restore-{stamp}.duckdb"
+            )
+            if pre.exists():
+                stamp = now_local().strftime("%Y%m%d-%H%M%S-%f")
+                pre = self.db_path.with_name(
+                    f"{self.db_path.name}.pre-restore-{stamp}.duckdb"
+                )
+            self._write_backup_unlocked(pre)
+            incoming = self.db_path.with_name(f".{self.db_path.name}.restore.tmp")
+            if incoming.exists():
+                incoming.unlink()
+            shutil.copy2(staged, incoming)
+            try:
+                self.conn.execute("CHECKPOINT")
+                self._close_unlocked()
+                self._remove_wal()
+                os.replace(incoming, self.db_path)
+                self._conn = duckdb.connect(str(self.db_path))
+                migrate(self)
+                self.conn.execute("DELETE FROM sessions")
+                self.conn.execute("DELETE FROM webauthn_challenges")
+                self._prune_pre_restore()
+                return pre
+            except Exception:
+                log.exception("Database restore failed; rolling back")
+                self._rollback_restore(pre)
+                raise
+            finally:
+                if incoming.exists():
+                    incoming.unlink()
+
+    def _rollback_restore(self, pre: Path) -> None:
+        try:
+            self._close_unlocked()
+        except Exception:
+            log.exception("Could not close database during restore rollback")
+        self._remove_wal()
+        rescue = self.db_path.with_name(f".{self.db_path.name}.rollback.tmp")
+        shutil.copy2(pre, rescue)
+        os.replace(rescue, self.db_path)
+        self._conn = duckdb.connect(str(self.db_path))
+
+    def _close_unlocked(self) -> None:
+        if self._conn is not None:
+            self._conn.close()
+            self._conn = None
+
+    def _remove_wal(self) -> None:
+        wal = Path(str(self.db_path) + ".wal")
+        if wal.exists():
+            wal.unlink()
+
+    def _prune_pre_restore(self) -> None:
+        copies = sorted(
+            self.db_path.parent.glob(f"{self.db_path.name}.pre-restore-*.duckdb"),
+            key=lambda path: path.name,
+        )
+        for old in copies[:-3]:
+            old.unlink()
 
     def allocate_id(self, table: str, sequence: str) -> int:
         """

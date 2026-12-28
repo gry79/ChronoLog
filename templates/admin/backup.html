@@ -3,13 +3,85 @@
 
 {% block content %}
 <div class="max-w-2xl space-y-6">
-  <h1 class="text-xl font-semibold text-slate-900">{{ t('Backup') }}</h1>
+  <h1 class="text-xl font-semibold text-slate-900">{{ t('Backup & Restore') }}</h1>
   <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-4">
+    <h2 class="font-medium text-slate-900">{{ t('Backup herunterladen') }}</h2>
     <p class="text-sm text-slate-600">{{ t('Lädt eine konsistente Kopie der laufenden Datenbank als einzelne .duckdb-Datei herunter. Die Anwendung kann währenddessen weiterlaufen.') }}</p>
     <form method="post" action="{{ url_for('admin.backup_download') }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <button type="submit" class="btn-primary">{{ t('Backup herunterladen') }}</button>
     </form>
   </div>
+
+  <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-4">
+    <h2 class="font-medium text-slate-900">{{ t('Backup wiederherstellen') }}</h2>
+    <p class="text-sm text-slate-600">{{ t('Die Datei wird zuerst geprüft. Die aktuelle Datenbank wird erst nach Bestätigung und erneuter Anmeldung ersetzt.') }}</p>
+
+    {% if not preview %}
+    <form method="post" action="{{ url_for('admin.backup_upload') }}" enctype="multipart/form-data" class="space-y-3">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="file" name="backup" accept=".duckdb" class="field" required>
+      <button type="submit" class="btn-primary">{{ t('Hochladen und prüfen') }}</button>
+    </form>
+    {% else %}
+    <dl class="text-sm text-slate-700 space-y-1">
+      <div>{{ t('Schema-Version') }}: {{ preview.schema_version }}</div>
+      <div>{{ t('Benutzer') }}: {{ preview.users }} ({{ t('Admins') }}: {{ preview.admins }})</div>
+      <div>{{ t('Zeiteinträge') }}: {{ preview.time_entries }}</div>
+      <div>{{ t('Absenzen') }}: {{ preview.absences }}</div>
+      {% if preview.first_entry %}
+      <div>{{ t('Frühester Eintrag') }}: {{ preview.first_entry }}</div>
+      <div>{{ t('Spätester Eintrag') }}: {{ preview.last_entry }}</div>
+      {% endif %}
+      <div>{{ t('Dateigrösse') }}: {{ preview.size }}</div>
+    </dl>
+
+    {% if not step_up_active %}
+    <form method="post" action="{{ url_for('admin.backup_step_up') }}" class="space-y-3 max-w-md">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="staging_token" value="{{ staging_token }}">
+      <p class="text-sm text-slate-600">{{ t('Zum Wiederherstellen bitte zuerst bestätigen.') }}</p>
+      {% if restore_error %}<p class="text-sm text-red-700">{{ t(restore_error) }}</p>{% endif %}
+      <label class="block text-sm font-medium text-slate-700 mb-1">{{ t('Aktuelles Passwort') }}</label>
+      <input type="password" name="password" required autocomplete="current-password" class="field">
+      <button type="submit" class="btn-primary">{{ t('Mit Passwort bestätigen') }}</button>
+    </form>
+    {% if passkeys %}
+    <div data-passkey-root data-csrf="{{ csrf_token }}">
+      <button type="button"
+              data-passkey="step-up"
+              data-options-url="{{ url_for('settings.passkey_step_up_options') }}"
+              data-verify-url="{{ url_for('settings.passkey_step_up_verify') }}"
+              class="btn">
+        {{ t('Mit Passkey bestätigen') }}
+      </button>
+      <p data-passkey-error class="hidden mt-2 text-sm text-red-700"></p>
+    </div>
+    {% endif %}
+    {% else %}
+    <form method="post" action="{{ url_for('admin.backup_restore') }}" class="space-y-3">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="staging_token" value="{{ staging_token }}">
+      <label class="inline-flex items-center gap-2 text-sm">
+        <input type="checkbox" name="confirm_restore" value="yes" required class="rounded">
+        {{ t('Ich verstehe, dass die aktuelle Datenbank überschrieben wird.') }}
+      </label>
+      <button type="submit" class="btn btn-danger">{{ t('Wiederherstellen') }}</button>
+    </form>
+    {% endif %}
+
+    <form method="post" action="{{ url_for('admin.backup_cancel') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="staging_token" value="{{ staging_token }}">
+      <button type="submit" class="btn">{{ t('Abbrechen') }}</button>
+    </form>
+    {% endif %}
+  </div>
 </div>
+{% endblock %}
+
+{% block scripts %}
+{% if preview and passkeys and not step_up_active %}
+<script src="{{ url_for('static', filename='js/passkeys.js') }}"></script>
+{% endif %}
 {% endblock %}
