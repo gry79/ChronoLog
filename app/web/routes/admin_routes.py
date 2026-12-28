@@ -20,7 +20,10 @@ from app.logger import log
 from app.security import hash_password, validate_password, validate_username
 from app.services.time_utils import is_real_calendar_day, parse_decimal
 from app.i18n import t
+from app.db.migrations import run_migrations
+from app.services import restore_service
 from app.web.helpers import (
+    SESSION_COOKIE,
     admin_required,
     clear_session_cookie,
     flash,
@@ -305,15 +308,35 @@ def _render_users(edit=None, values=None, field_errors=None, create_values=None,
     )
 
 
+def _session_id() -> str:
+    return request.cookies.get(SESSION_COOKIE) or ""
+
+
+def _render_backup(preview=None, token="", error=""):
+    user = g.current_user
+    passkeys = current_app.config["PASSKEYS"]
+    sid = _session_id()
+    return render_template(
+        "admin/backup.html",
+        user=user,
+        csrf_token=g.csrf_token,
+        active_nav="admin_backup",
+        preview=preview,
+        staging_token=token,
+        restore_error=error,
+        step_up_active=passkeys.step_up_active(user, sid),
+        passkeys=passkeys.summaries(user.id, include_id=False),
+    )
+
+
 @bp.route("/backup")
 @admin_required
 def backup_page():
-    return render_template(
-        "admin/backup.html",
-        user=g.current_user,
-        csrf_token=g.csrf_token,
-        active_nav="admin_backup",
-    )
+    restore_service.cleanup_expired()
+    pending = restore_service.pending_for_session(g.current_user.id, _session_id())
+    if pending is None:
+        return _render_backup()
+    return _render_backup(pending.preview, pending.token)
 
 
 @bp.route("/backup/download", methods=["POST"])
@@ -339,6 +362,135 @@ def backup_download():
     response.headers["Cache-Control"] = "no-store"
     response.headers["X-Content-Type-Options"] = "nosniff"
     return response
+
+
+@bp.route("/backup/upload", methods=["POST"])
+@admin_required
+def backup_upload():
+    err = require_csrf()
+    if err:
+        abort(400)
+    upload = request.files.get("backup")
+    admin = g.current_user
+    ip = request.remote_addr or "unknown"
+    if upload is None or not upload.filename:
+        flash("Keine Datei hochgeladen.", "error")
+        return redirect(url_for("admin.backup_page"))
+    data = upload.read(current_app.config.get("RESTORE_MAX_BYTES", restore_service.RESTORE_MAX_BYTES) + 1)
+    limit = current_app.config.get("RESTORE_MAX_BYTES", restore_service.RESTORE_MAX_BYTES)
+    try:
+        staged = restore_service.stage_upload(data, admin.id, _session_id(), limit)
+    except restore_service.RestoreError as exc:
+        log.warning(
+            "Backup validation rejected admin_id=%s admin=%s ip=%s reason=%s",
+            admin.id,
+            admin.username,
+            ip,
+            exc,
+        )
+        flash(str(exc), "error")
+        return redirect(url_for("admin.backup_page"))
+    log.info(
+        "Backup validation accepted admin_id=%s admin=%s ip=%s schema=%s bytes=%s",
+        admin.id,
+        admin.username,
+        ip,
+        staged.preview["schema_version"],
+        staged.preview["size"],
+    )
+    return _render_backup(staged.preview, staged.token)
+
+
+@bp.route("/backup/cancel", methods=["POST"])
+@admin_required
+def backup_cancel():
+    err = require_csrf()
+    if err:
+        abort(400)
+    token = request.form.get("staging_token") or ""
+    staged = restore_service.get_for_session(token, g.current_user.id, _session_id())
+    if staged is not None:
+        restore_service.drop(staged.token)
+    return redirect(url_for("admin.backup_page"))
+
+
+@bp.route("/backup/step-up", methods=["POST"])
+@admin_required
+def backup_step_up():
+    err = require_csrf()
+    if err:
+        abort(400)
+    token = request.form.get("staging_token") or ""
+    staged = restore_service.get_for_session(token, g.current_user.id, _session_id())
+    if staged is None:
+        flash("Die Wiederherstellung ist abgelaufen. Bitte die Datei erneut hochladen.", "error")
+        return redirect(url_for("admin.backup_page"))
+    ip = request.remote_addr or "unknown"
+    key = f"stepup:{g.current_user.username.strip().lower()}"
+    limiter = current_app.config["LOGIN_LIMIT"]
+    if limiter.is_blocked(ip, key):
+        flash("Zu viele Anmeldeversuche. Bitte später erneut versuchen.", "error")
+        return _render_backup(staged.preview, staged.token), 429
+    msg = current_app.config["PASSKEYS"].confirm_step_up_password(
+        g.current_user, _session_id(), request.form.get("password", "")
+    )
+    if msg:
+        limiter.record_failure(ip, key)
+        return _render_backup(staged.preview, staged.token, error=msg)
+    limiter.record_success(key)
+    return _render_backup(staged.preview, staged.token)
+
+
+@bp.route("/backup/restore", methods=["POST"])
+@admin_required
+def backup_restore():
+    err = require_csrf()
+    if err:
+        abort(400)
+    token = request.form.get("staging_token") or ""
+    staged = restore_service.get_for_session(token, g.current_user.id, _session_id())
+    if staged is None:
+        abort(400)
+    if request.form.get("confirm_restore") != "yes":
+        abort(400)
+    if not current_app.config["PASSKEYS"].step_up_active(g.current_user, _session_id()):
+        abort(403)
+    admin = g.current_user
+    ip = request.remote_addr or "unknown"
+    log.info(
+        "Database restore started admin_id=%s admin=%s ip=%s schema=%s bytes=%s",
+        admin.id,
+        admin.username,
+        ip,
+        staged.preview["schema_version"],
+        staged.preview["size"],
+    )
+    try:
+        pre = restore_service.apply_restore(
+            current_app.config["DB"], staged.path, run_migrations
+        )
+    except Exception:
+        log.exception(
+            "Database restore rolled back admin_id=%s admin=%s ip=%s",
+            admin.id,
+            admin.username,
+            ip,
+        )
+        flash("Die Wiederherstellung ist fehlgeschlagen. Der bisherige Stand wurde beibehalten.", "error")
+        return redirect(url_for("admin.backup_page"))
+    restore_service.drop(staged.token)
+    log.info(
+        "Database restore succeeded admin_id=%s admin=%s ip=%s pre_restore=%s schema=%s bytes=%s",
+        admin.id,
+        admin.username,
+        ip,
+        pre.name,
+        staged.preview["schema_version"],
+        staged.preview["size"],
+    )
+    flash("Backup wurde wiederhergestellt. Bitte melden Sie sich erneut an.", "success")
+    response = make_response(redirect(url_for("auth.login")))
+    return clear_session_cookie(response)
 
 
 @bp.route("/users")
