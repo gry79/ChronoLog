@@ -10,14 +10,26 @@
   <link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='img/favicon-16x16.png') }}">
   <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='img/apple-touch-icon.png') }}">
   <link rel="manifest" href="{{ url_for('static', filename='site.webmanifest') }}">
-  <meta name="theme-color" content="#134e4a">
+  <meta name="theme-color" content="#2E1263">
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
       theme: {
         extend: {
           colors: {
-            chrono: { 700: '#0f766e', 800: '#115e59', 900: '#134e4a' },
+            chrono: {
+              50: '#EEE8FB',
+              100: '#D9CCF6',
+              200: '#C0ACE6',
+              300: '#A88BD6',
+              400: '#9572C9',
+              500: '#8258BD',
+              600: '#6F3FB0',
+              700: '#5C309A',
+              800: '#4A2185',
+              900: '#2E1263',
+              950: '#2E1263',
+            },
           }
         }
       }
