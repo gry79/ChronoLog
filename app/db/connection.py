@@ -164,6 +164,15 @@ class Database:
             finally:
                 shutil.rmtree(tmp, ignore_errors=True)
 
+    def backup_to(self, target: Path) -> None:
+        """Write a standalone copy to target while holding the write lock."""
+        target = Path(target)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if target.exists():
+            target.unlink()
+        with self._lock:
+            self._write_backup_unlocked(target)
+
     def _write_backup_unlocked(self, target: Path) -> None:
         alias = "chronolog_backup"
         attached = False

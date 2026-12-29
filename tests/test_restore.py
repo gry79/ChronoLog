@@ -196,7 +196,7 @@ class RestoreTests(ChronoTest):
         )
         self.assertEqual(restored.status_code, 302)
         version = self.db.fetchone("SELECT COALESCE(MAX(version), 0) FROM schema_migrations")
-        self.assertEqual(int(version[0]), 5)
+        self.assertEqual(int(version[0]), 6)
         user = self.db.fetchone("SELECT username FROM users WHERE username = 'ada'")
         self.assertEqual(user[0], "ada")
 

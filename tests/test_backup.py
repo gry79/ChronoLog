@@ -116,7 +116,7 @@ class BackupDownloadTests(ChronoTest):
                 version = con.execute(
                     "SELECT COALESCE(MAX(version), 0) FROM schema_migrations"
                 ).fetchone()[0]
-                self.assertEqual(int(version), 5)
+                self.assertEqual(int(version), 6)
                 self.assertEqual(
                     con.execute("SELECT nextval('users_id_seq')").fetchone()[0],
                     2,

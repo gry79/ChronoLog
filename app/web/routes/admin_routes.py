@@ -22,6 +22,7 @@ from app.services.time_utils import is_real_calendar_day, parse_decimal
 from app.i18n import t
 from app.db.migrations import run_migrations
 from app.services import restore_service
+from app.services.backup_service import BackupError
 from app.web.helpers import (
     SESSION_COOKIE,
     admin_required,
@@ -316,6 +317,7 @@ def _render_backup(preview=None, token="", error=""):
     user = g.current_user
     passkeys = current_app.config["PASSKEYS"]
     sid = _session_id()
+    auto = current_app.config["BACKUP"].snapshot()
     return render_template(
         "admin/backup.html",
         user=user,
@@ -326,6 +328,7 @@ def _render_backup(preview=None, token="", error=""):
         restore_error=error,
         step_up_active=passkeys.step_up_active(user, sid),
         passkeys=passkeys.summaries(user.id, include_id=False),
+        auto=auto,
     )
 
 
@@ -491,6 +494,89 @@ def backup_restore():
     flash("Backup wurde wiederhergestellt. Bitte melden Sie sich erneut an.", "success")
     response = make_response(redirect(url_for("auth.login")))
     return clear_session_cookie(response)
+
+
+@bp.route("/backup/schedule", methods=["POST"])
+@admin_required
+def backup_schedule():
+    err = require_csrf()
+    if err:
+        abort(400)
+    admin = g.current_user
+    ip = request.remote_addr or "unknown"
+    service = current_app.config["BACKUP"]
+    try:
+        saved = service.save(
+            request.form.get("cron_pattern", ""),
+            request.form.get("retain_count", ""),
+        )
+    except BackupError as exc:
+        log.warning(
+            "Automatic backup settings rejected admin_id=%s admin=%s ip=%s reason=%s",
+            admin.id,
+            admin.username,
+            ip,
+            exc,
+        )
+        flash(str(exc), "error")
+        return redirect(url_for("admin.backup_page"))
+    log.info(
+        "Automatic backup settings saved admin_id=%s admin=%s ip=%s cron=%s retain=%s",
+        admin.id,
+        admin.username,
+        ip,
+        saved["cron"] or "-",
+        saved["retain"],
+    )
+    flash("Einstellungen für automatische Backups gespeichert.", "success")
+    return redirect(url_for("admin.backup_page"))
+
+
+@bp.route("/backup/run", methods=["POST"])
+@admin_required
+def backup_run():
+    err = require_csrf()
+    if err:
+        abort(400)
+    admin = g.current_user
+    ip = request.remote_addr or "unknown"
+    try:
+        current_app.config["BACKUP"].run_backup(
+            "manual", admin.id, admin.username, ip
+        )
+    except Exception:
+        flash("Das automatische Backup ist fehlgeschlagen.", "error")
+        return redirect(url_for("admin.backup_page"))
+    flash("Automatisches Backup erstellt.", "success")
+    return redirect(url_for("admin.backup_page"))
+
+
+@bp.route("/backup/auto-download", methods=["POST"])
+@admin_required
+def backup_auto_download():
+    err = require_csrf()
+    if err:
+        abort(400)
+    name = request.form.get("filename") or ""
+    path = current_app.config["BACKUP"].resolve_file(name)
+    if path is None:
+        abort(404)
+    payload = path.read_bytes()
+    admin = g.current_user
+    log.info(
+        "Automatic backup downloaded admin_id=%s admin=%s ip=%s file=%s bytes=%s",
+        admin.id,
+        admin.username,
+        request.remote_addr or "unknown",
+        path.name,
+        len(payload),
+    )
+    response = make_response(payload)
+    response.headers["Content-Type"] = "application/octet-stream"
+    response.headers["Content-Disposition"] = f'attachment; filename="{path.name}"'
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
 
 
 @bp.route("/users")

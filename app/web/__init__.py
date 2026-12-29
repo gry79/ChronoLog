@@ -22,6 +22,7 @@ from app.i18n import available_languages, language_label, negotiate, t
 from app.logger import log
 from app.services.absence_service import AbsenceService
 from app.services.auth_service import AuthService
+from app.services.backup_service import BackupService
 from app.services.balance_service import BalanceService
 from app.services.chronos_service import ChronosService
 from app.services.time_service import TimeService
@@ -72,6 +73,8 @@ def create_app(config: AppConfig, db: Database) -> Flask:
     app.config["CHRONOS_SVC"] = chronos_service
     app.config["BALANCE_SVC"] = balance_service
     app.config["PASSKEYS"] = WebAuthnService(users, sessions, auth_service, config, db)
+    # The minute ticker starts from main.py, not here. Tests create many apps.
+    app.config["BACKUP"] = BackupService(db)
 
     # Security headers
     @app.after_request
