@@ -199,6 +199,19 @@ MIGRATIONS: list[tuple[int, str, list[str]]] = [
             """,
         ],
     ),
+    (
+        6,
+        "Settings for scheduled database backups",
+        [
+            # Key/value only. No secondary index and no foreign key.
+            """
+            CREATE TABLE IF NOT EXISTS backup_settings (
+                key VARCHAR PRIMARY KEY,
+                value VARCHAR NOT NULL
+            )
+            """,
+        ],
+    ),
 ]
 
 

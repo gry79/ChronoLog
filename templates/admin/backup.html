@@ -14,6 +14,68 @@
   </div>
 
   <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-4">
+    <h2 class="font-medium text-slate-900">{{ t('Automatische Backups') }}</h2>
+    <p class="text-sm text-slate-600">{{ t('Leer lassen, um automatische Backups auszuschalten. Fünf Felder: Minute Stunde Tag Monat Wochentag.') }}</p>
+    <p class="text-sm text-slate-600">{{ t('Die Zeiten gelten in der Zeitzone des Servers.') }} {{ auto.timezone }}</p>
+    <form method="post" action="{{ url_for('admin.backup_schedule') }}" class="space-y-3">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div>
+        <label class="block text-sm font-medium text-slate-700 mb-1" for="cron_pattern">{{ t('Cron-Pattern') }}</label>
+        <input id="cron_pattern" type="text" name="cron_pattern" value="{{ auto.cron }}" class="field" maxlength="120" autocomplete="off">
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-slate-700 mb-1" for="retain_count">{{ t('Anzahl aufbewahrter Backups') }}</label>
+        <input id="retain_count" type="number" name="retain_count" value="{{ auto.retain }}" min="1" max="100" class="field" required>
+      </div>
+      <button type="submit" class="btn-primary">{{ t('Speichern') }}</button>
+    </form>
+    <dl class="text-sm text-slate-700 space-y-1">
+      <div>
+        {{ t('Nächster Lauf') }}:
+        {% if auto.next_run %}
+          {{ auto.next_run.strftime('%Y-%m-%d %H:%M') }} ({{ auto.timezone }})
+        {% elif auto.cron %}
+          –
+        {% else %}
+          {{ t('Automatische Backups sind deaktiviert.') }}
+        {% endif %}
+      </div>
+      <div>
+        {{ t('Letzter Lauf') }}:
+        {% if auto.last_at %}
+          {{ auto.last_at.strftime('%Y-%m-%d %H:%M:%S') }}
+          –
+          {% if auto.last_ok %}{{ t('Erfolg') }}{% else %}{{ t('Fehler') }}{% endif %}
+          {% if auto.last_file %}{{ auto.last_file }}{% endif %}
+          {% if auto.last_ok %}{{ auto.last_bytes }} B{% endif %}
+        {% else %}
+          {{ t('Noch kein Lauf.') }}
+        {% endif %}
+      </div>
+    </dl>
+    <form method="post" action="{{ url_for('admin.backup_run') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button type="submit" class="btn-primary">{{ t('Jetzt Backup erstellen') }}</button>
+    </form>
+    {% if auto.files %}
+    <ul class="divide-y divide-slate-100 text-sm">
+      {% for item in auto.files %}
+      <li class="py-2 flex items-center justify-between gap-3">
+        <span>{{ item.name }} · {{ item.size_label }} · {{ item.mtime.strftime('%Y-%m-%d %H:%M') }}</span>
+        <form method="post" action="{{ url_for('admin.backup_auto_download') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <input type="hidden" name="filename" value="{{ item.name }}">
+          <button type="submit" class="btn">{{ t('Herunterladen') }}</button>
+        </form>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="text-sm text-slate-500">{{ t('Keine automatischen Backups vorhanden.') }}</p>
+    {% endif %}
+  </div>
+
+  <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-4">
     <h2 class="font-medium text-slate-900">{{ t('Backup wiederherstellen') }}</h2>
     <p class="text-sm text-slate-600">{{ t('Die Datei wird zuerst geprüft. Die aktuelle Datenbank wird erst nach Bestätigung und erneuter Anmeldung ersetzt.') }}</p>
 

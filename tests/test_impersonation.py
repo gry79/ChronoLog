@@ -217,7 +217,7 @@ class ImpersonationMigrationTests(ChronoTest):
             )
             run_migrations(db)
             row = db.fetchone("SELECT COALESCE(MAX(version), 0) FROM schema_migrations")
-            self.assertEqual(int(row[0]), 5)
+            self.assertEqual(int(row[0]), 6)
             session = SessionRepository(db).get("sess")
             assert session is not None
             self.assertEqual(session.user_id, 1)

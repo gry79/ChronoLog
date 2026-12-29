@@ -133,6 +133,10 @@ Ein Administrator kann unter Admin → Backup & Restore eine konsistente Kopie d
 
 Eine Wiederherstellung läuft in zwei Schritten: Datei hochladen und prüfen, dann nach Passwort- oder Passkey-Bestätigung und einer ausdrücklichen Checkbox einspielen. Vor dem Tausch entsteht eine Sicherung `chronolog.db.pre-restore-…` neben der Datenbank. Davon bleiben die drei neuesten. Danach sind alle Sitzungen beendet.
 
+Automatische Backups stellt ein Administrator auf derselben Seite ein. Das Cron-Pattern hat fünf Felder: Minute, Stunde, Tag, Monat, Wochentag, zum Beispiel `0 2 * * *` für täglich um 02:00. Ein leeres Feld schaltet die automatischen Backups aus. Die Zeiten gelten in der Zeitzone des Servers bzw. Containers. Im Container setzt die Umgebungsvariable `TZ` diese Zone, zum Beispiel `TZ=Europe/Zurich`. Ohne `TZ` gilt die Zone des Hosts, oft UTC.
+
+Die Dateien liegen im selben Verzeichnis wie die Datenbank, im Container also unter `/data`, mit Namen `chronolog-auto-JJJJMMTT-HHMMSS.duckdb`. Nach jedem erfolgreichen Lauf bleiben nur die neuesten N Dateien dieses Namensmusters. N ist einstellbar von 1 bis 100, Standard 3. Die laufende Datenbank, deren WAL und die Sicherungen vor einer Wiederherstellung werden dabei nicht gelöscht. Verpasste Läufe während einer Pause werden nicht nachgeholt.
+
 ### Impersonation
 
 Ein Administrator kann in der Benutzerverwaltung zu einem anderen Konto wechseln. Die Sitzung bleibt das Admin-Konto, die Oberfläche zeigt die Daten des Ziel-Benutzers. Ein Banner beendet den Wechsel. Passwort und Passkeys des Ziel-Kontos lassen sich währenddessen nicht ändern. Start und Ende stehen im Log.

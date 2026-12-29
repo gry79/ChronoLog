@@ -19,6 +19,7 @@ from werkzeug.serving import make_server
 from app.config import load_config
 from app.db.connection import Database
 from app.logger import configure_web_loggers, log
+from app.services.backup_service import start_scheduler, stop_scheduler
 from app.web import create_app, init_database
 from app.web.request_log import ChronoLogRequestHandler
 
@@ -72,6 +73,7 @@ def main(argv: list[str] | None = None) -> int:
         init_database(db)
         app = create_app(config, db)
         configure_web_loggers()
+        start_scheduler(app.config["BACKUP"])
         log.info("Starting ChronoLog on port %s", config.web_port)
 
         # make_server + explicit signal handling so Docker SIGTERM stops quickly
@@ -102,6 +104,7 @@ def main(argv: list[str] | None = None) -> int:
                 httpd.server_close()
             except Exception:
                 pass
+        stop_scheduler()
         db.close()
         log.info("ChronoLog stopped")
     return 0
