@@ -47,7 +47,7 @@
           –
           {% if auto.last_ok %}{{ t('Erfolg') }}{% else %}{{ t('Fehler') }}{% endif %}
           {% if auto.last_file %}{{ auto.last_file }}{% endif %}
-          {% if auto.last_ok %}{{ auto.last_bytes }} B{% endif %}
+          {% if auto.last_ok and auto.last_size_label %}{{ auto.last_size_label }}{% endif %}
         {% else %}
           {{ t('Noch kein Lauf.') }}
         {% endif %}

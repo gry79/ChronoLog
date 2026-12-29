@@ -76,11 +76,14 @@ def next_run_at(pattern: str, now: datetime, last_run_at: Optional[datetime] = N
 
 def server_timezone_label() -> str:
     local = datetime.now().astimezone()
-    name = local.tzname() or time.tzname[0] or "local"
+    name = local.tzname() or time.tzname[0] or ""
     offset = local.strftime("%z")
-    if len(offset) == 5:
-        return f"{name} (UTC{offset[:3]}:{offset[3:]})"
-    return name
+    if len(offset) != 5:
+        return name or "local"
+    stamp = f"UTC{offset[:3]}:{offset[3:]}"
+    if name and not name.upper().startswith("UTC") and name != stamp:
+        return f"{name}, {stamp}"
+    return stamp
 
 
 def format_size(size: int) -> str:
@@ -145,6 +148,7 @@ class BackupService:
             "last_ok": None if last_ok is None else last_ok == "1",
             "last_file": data.get(_KEY_LAST_FILE, ""),
             "last_bytes": last_bytes,
+            "last_size_label": format_size(last_bytes) if last_bytes else "",
             "last_error": data.get(_KEY_LAST_ERROR, ""),
         }
 
